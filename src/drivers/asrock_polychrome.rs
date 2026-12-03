@@ -18,14 +18,7 @@ const REG_COLOR: u8 = 0x34;
 const STATIC: u8 = 0x11;
 const OFF: u8 = 0x10;
 
-const ZONES: &[&str] = &[
-    "Connecteur RGB 1",
-    "Connecteur RGB 2",
-    "Audio",
-    "PCH",
-    "Cache E/S",
-    "Connecteur ARGB",
-];
+const ZONES: &[&str] = &["Connecteur RGB 1", "Connecteur RGB 2", "Audio", "PCH", "Cache E/S", "Connecteur ARGB"];
 
 /// (nom, code, vitesse lente, vitesse rapide, couleur choisie)
 const MODES: &[(&str, u8, u8, u8, bool)] = &[
@@ -130,11 +123,9 @@ impl Polychrome {
     }
 
     fn write_color(&self, led: usize, c: Color) -> Result<()> {
-        self.bus
-            .write_block_data(ADDR, REG_LED_SELECT, &[led as u8])?;
+        self.bus.write_block_data(ADDR, REG_LED_SELECT, &[led as u8])?;
         pause();
-        self.bus
-            .write_block_data(ADDR, REG_COLOR, &[c.r, c.g, c.b])?;
+        self.bus.write_block_data(ADDR, REG_COLOR, &[c.r, c.g, c.b])?;
         pause();
         Ok(())
     }

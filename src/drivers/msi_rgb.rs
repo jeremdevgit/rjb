@@ -11,56 +11,16 @@ const LOGDEV_RGB: u8 = 0x12;
 
 /// Codes « MS-xxxx » compatibles, et inversion des canaux.
 const BOARDS: &[(&str, bool)] = &[
-    ("7A40", false),
-    ("7A34", false),
-    ("7A39", false),
-    ("7A38", false),
-    ("7B79", false),
-    ("7B73", false),
-    ("7B61", false),
-    ("7B54", false),
-    ("7B49", false),
-    ("7B48", false),
-    ("7B45", false),
-    ("7B44", false),
-    ("7A59", false),
-    ("7A57", false),
-    ("7A68", false),
-    ("7B40", false),
-    ("7A94", false),
-    ("7B06", false),
-    ("7B08", false),
-    ("7B09", false),
-    ("7A58", false),
-    ("7A62", false),
-    ("7A69", false),
-    ("7A70", false),
-    ("7A72", false),
-    ("7A78", false),
-    ("7A79", false),
-    ("7A37", false),
-    ("7B89", true),
-    ("7B90", true),
-    ("7B19", true),
-    ("7C02", true),
-    ("7B75", true),
-    ("7B22", true),
-    ("7B23", true),
-    ("7B24", true),
-    ("7B27", true),
-    ("7B30", true),
-    ("7B31", true),
-    ("7B51", true),
-    ("7C04", true),
-    ("7C00", true),
-    ("7B98", true),
-    ("7C22", true),
-    ("7C24", true),
-    ("7C01", true),
-    ("7C39", true),
-    ("7B86", true),
-    ("7B87", true),
-    ("7D95", false),
+    ("7A40", false), ("7A34", false), ("7A39", false), ("7A38", false), ("7B79", false),
+    ("7B73", false), ("7B61", false), ("7B54", false), ("7B49", false), ("7B48", false),
+    ("7B45", false), ("7B44", false), ("7A59", false), ("7A57", false), ("7A68", false),
+    ("7B40", false), ("7A94", false), ("7B06", false), ("7B08", false), ("7B09", false),
+    ("7A58", false), ("7A62", false), ("7A69", false), ("7A70", false), ("7A72", false),
+    ("7A78", false), ("7A79", false), ("7A37", false), ("7B89", true), ("7B90", true),
+    ("7B19", true), ("7C02", true), ("7B75", true), ("7B22", true), ("7B23", true),
+    ("7B24", true), ("7B27", true), ("7B30", true), ("7B31", true), ("7B51", true),
+    ("7C04", true), ("7C00", true), ("7B98", true), ("7C22", true), ("7C24", true),
+    ("7C01", true), ("7C39", true), ("7B86", true), ("7B87", true), ("7D95", false),
 ];
 
 pub struct MsiRgb {
@@ -76,9 +36,7 @@ pub fn detect(manufacturer: &str, product: &str, out: &mut Vec<Box<dyn Device>>)
         return;
     };
     for addr in [0x2E, 0x4E] {
-        let Ok(sio) = SuperIo::open(addr) else {
-            continue;
-        };
+        let Ok(sio) = SuperIo::open(addr) else { continue };
         let id = sio.chip_id() & 0xFFF8;
         crate::log(&format!("Super I/O {addr:#x} : puce {id:#06x}"));
         if id == 0xD350 || id == 0xD450 {

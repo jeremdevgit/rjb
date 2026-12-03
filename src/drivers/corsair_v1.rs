@@ -14,10 +14,9 @@ use hidapi::{DeviceInfo as HidInfo, HidApi, HidDevice};
 pub const HID: &[HidEntry] = &[HidEntry {
     vid: 0x1B1C,
     pids: &[
-        0x1B3D, 0x1B17, 0x1B37, 0x1B39, 0x1B4F, 0x1B13, 0x1B33, 0x1B38, 0x1B49, 0x1B6B, 0x1B55,
-        0x1BC6, 0x1B11, 0x1B2D, 0x1B82, 0x1B20, 0x1B44, 0x1B48, 0x1B36, 0x1B3F, 0x1BA5, 0x1B34,
-        0x1B74, 0x1B3C, 0x1B75, 0x1B5D, 0x1B12, 0x1B2E, 0x1B5A, 0x1B5C, 0x1B1E, 0x1B3E, 0x1B8B,
-        0x1B2F, 0x1B32, 0x1B3B, 0x0A34,
+        0x1B3D, 0x1B17, 0x1B37, 0x1B39, 0x1B4F, 0x1B13, 0x1B33, 0x1B38, 0x1B49, 0x1B6B, 0x1B55, 0x1BC6, 0x1B11, 0x1B2D,
+        0x1B82, 0x1B20, 0x1B44, 0x1B48, 0x1B36, 0x1B3F, 0x1BA5, 0x1B34, 0x1B74, 0x1B3C, 0x1B75, 0x1B5D, 0x1B12, 0x1B2E,
+        0x1B5A, 0x1B5C, 0x1B1E, 0x1B3E, 0x1B8B, 0x1B2F, 0x1B32, 0x1B3B, 0x0A34,
     ],
     usage_page: Some(0xFFC2),
     usage: None,
@@ -94,26 +93,18 @@ impl CorsairV1 {
     }
 
     fn needs_special(&self) -> bool {
-        matches!(
-            self.kind,
-            Kind::Keyboard(Layout::K55 | Layout::K95Plat | Layout::K70Mk2 | Layout::K68)
-        )
+        matches!(self.kind, Kind::Keyboard(Layout::K55 | Layout::K95Plat | Layout::K70Mk2 | Layout::K68))
     }
 
     /// K55, K68, K70 MK.2, K95 Platinum : déclaration des identifiants de touche.
     fn setup_identifiers(&self) -> Result<()> {
         self.send(&[WRITE, 0x05, 0x08, 0x00, 0x01])?;
         let skip: &[u8] = match (self.iso, self.kind) {
-            (true, Kind::Keyboard(Layout::K70Mk2 | Layout::K70LuxRgb)) => &[
-                0x3f, 0x41, 0x42, 0x50, 0x53, 0x55, 0x6f, 0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e,
-                0x7f, 0x80, 0x81,
-            ],
-            (true, _) => &[
-                0x3f, 0x41, 0x42, 0x50, 0x53, 0x55, 0x6f, 0x78, 0x7e, 0x7f, 0x80, 0x81,
-            ],
-            _ => &[
-                0x31, 0x3f, 0x41, 0x42, 0x51, 0x53, 0x55, 0x6f, 0x7e, 0x7f, 0x80, 0x81,
-            ],
+            (true, Kind::Keyboard(Layout::K70Mk2 | Layout::K70LuxRgb)) => {
+                &[0x3f, 0x41, 0x42, 0x50, 0x53, 0x55, 0x6f, 0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f, 0x80, 0x81]
+            }
+            (true, _) => &[0x3f, 0x41, 0x42, 0x50, 0x53, 0x55, 0x6f, 0x78, 0x7e, 0x7f, 0x80, 0x81],
+            _ => &[0x31, 0x3f, 0x41, 0x42, 0x51, 0x53, 0x55, 0x6f, 0x7e, 0x7f, 0x80, 0x81],
         };
         let mut id: u8 = 0;
         for _ in 0..4 {
@@ -198,10 +189,7 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
         0xC2 if pid == 0x0A34 => Kind::Stand,
         0xC2 => Kind::Mousemat,
         _ => {
-            crate::log(&format!(
-                "Corsair V1 {pid:#06x} : type inconnu {:#04x}",
-                r[0x14 + off]
-            ));
+            crate::log(&format!("Corsair V1 {pid:#06x} : type inconnu {:#04x}", r[0x14 + off]));
             return Ok(Vec::new());
         }
     };
@@ -211,11 +199,7 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
     let zones = match kind {
         Kind::Keyboard(Layout::K55) => {
             wire = vec![0, 1, 2];
-            vec![
-                Zone::single("Gauche"),
-                Zone::single("Centre"),
-                Zone::single("Droite"),
-            ]
+            vec![Zone::single("Gauche"), Zone::single("Centre"), Zone::single("Droite")]
         }
         Kind::Keyboard(l) => {
             let t = match l {
@@ -298,9 +282,7 @@ impl Device for CorsairV1 {
                 }
                 self.send(&b)
             }
-            Kind::Keyboard(l) => {
-                self.keyboard_full(colors, matches!(l, Layout::K95 | Layout::K95Plat))
-            }
+            Kind::Keyboard(l) => self.keyboard_full(colors, matches!(l, Layout::K95 | Layout::K95Plat)),
             Kind::Mouse => {
                 let mut ids: Vec<(u8, Color)> = Vec::new();
                 for (k, &w) in self.wire.iter().enumerate() {
@@ -320,11 +302,7 @@ impl Device for CorsairV1 {
                 let n = if self.kind == Kind::Stand { 9 } else { 15 };
                 let mut pos = vec![Color::BLACK; n];
                 for k in 0..n {
-                    let at = if self.kind == Kind::Stand {
-                        ST100[k]
-                    } else {
-                        k
-                    };
+                    let at = if self.kind == Kind::Stand { ST100[k] } else { k };
                     pos[at] = c(k);
                 }
                 let mut b = vec![WRITE, 0x22, n as u8, 0];

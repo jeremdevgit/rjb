@@ -9,16 +9,7 @@ use std::sync::OnceLock;
 
 pub const CODES: [&str; 8] = ["fr", "en", "es", "de", "it", "pt", "zh", "ja"];
 /// Nom de chaque langue dans sa propre écriture.
-pub const NOMS: [&str; 8] = [
-    "Français",
-    "English",
-    "Español",
-    "Deutsch",
-    "Italiano",
-    "Português (Brasil)",
-    "简体中文",
-    "日本語",
-];
+pub const NOMS: [&str; 8] = ["Français", "English", "Español", "Deutsch", "Italiano", "Português (Brasil)", "简体中文", "日本語"];
 
 static LANGUE: AtomicUsize = AtomicUsize::new(1);
 
@@ -39,10 +30,7 @@ pub fn systeme() -> usize {
 
 /// `choix` : code enregistré ("" = langue de Windows).
 pub fn init(choix: &str) {
-    let i = CODES
-        .iter()
-        .position(|c| *c == choix)
-        .unwrap_or_else(systeme);
+    let i = CODES.iter().position(|c| *c == choix).unwrap_or_else(systeme);
     LANGUE.store(i, Ordering::Relaxed);
 }
 
@@ -108,10 +96,7 @@ pub fn trd(s: &str) -> Cow<'_, str> {
     }
     // numéro final : « Canal 2 », « Touche 0x1f », « version 1.2.0 »
     if let Some((a, n)) = s.rsplit_once(' ') {
-        if n.len() <= 8
-            && n.chars().any(|c| c.is_ascii_digit())
-            && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '.')
-        {
+        if n.len() <= 8 && n.chars().any(|c| c.is_ascii_digit()) && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '.') {
             if let Some(x) = t.get(a) {
                 return Cow::Owned(format!("{} {n}", x[i]));
             }

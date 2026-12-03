@@ -29,10 +29,7 @@ pub enum GpuDriver {
 pub fn detect(out: &mut Vec<Box<dyn Device>>) {
     for g in nvapi::gpus() {
         let (ven, dev, sv, sd) = g.pci;
-        crate::log(&format!(
-            "GPU {} : {} PCI {ven:04x}:{dev:04x} {sv:04x}:{sd:04x}",
-            g.index, g.name
-        ));
+        crate::log(&format!("GPU {} : {} PCI {ven:04x}:{dev:04x} {sv:04x}:{sd:04x}", g.index, g.name));
         let bus: Arc<dyn I2c> = g.bus.clone();
         for &(name, drv, v, d, s, sdv, addr) in GPUS {
             if (v, d, s, sdv) != (ven, dev, sv, sd) {
@@ -64,9 +61,7 @@ pub fn detect(out: &mut Vec<Box<dyn Device>>) {
                         out.push(Box::new(e));
                     }
                 }
-                other => crate::log(&format!(
-                    "GPU {name} : contrôleur {other:?} pas encore pris en charge"
-                )),
+                other => crate::log(&format!("GPU {name} : contrôleur {other:?} pas encore pris en charge")),
             }
             if out.len() > before {
                 crate::log(&format!("GPU reconnue : {name} ({drv:?} @ {addr:#04x})"));
@@ -76,14 +71,7 @@ pub fn detect(out: &mut Vec<Box<dyn Device>>) {
     }
 }
 
-fn gpu_info(
-    bus: &Arc<dyn I2c>,
-    addr: u8,
-    name: &str,
-    vendor: &str,
-    zones: Vec<Zone>,
-    modes: Vec<ModeInfo>,
-) -> DeviceInfo {
+fn gpu_info(bus: &Arc<dyn I2c>, addr: u8, name: &str, vendor: &str, zones: Vec<Zone>, modes: Vec<ModeInfo>) -> DeviceInfo {
     DeviceInfo {
         id: format!("gpu:{}:{addr:02x}", bus.name()),
         name: name.to_string(),
@@ -124,28 +112,15 @@ impl FusionGpu {
     fn new(bus: Arc<dyn I2c>, addr: u8, name: &str) -> Self {
         let modes = vec![
             ModeInfo::new("Statique").colors(1, 1).brightness(),
-            ModeInfo::new("Respiration")
-                .colors(1, 1)
-                .brightness()
-                .speed(),
+            ModeInfo::new("Respiration").colors(1, 1).brightness().speed(),
             ModeInfo::new("Flash").colors(1, 1).brightness().speed(),
-            ModeInfo::new("Double flash")
-                .colors(1, 1)
-                .brightness()
-                .speed(),
+            ModeInfo::new("Double flash").colors(1, 1).brightness().speed(),
             ModeInfo::new("Cycle de couleurs").brightness().speed(),
             ModeInfo::new("Arc-en-ciel").brightness().speed(),
             ModeInfo::new("Éteint").off(),
         ];
         FusionGpu {
-            info: gpu_info(
-                &bus,
-                addr,
-                name,
-                "Gigabyte",
-                vec![Zone::single("Carte graphique")],
-                modes,
-            ),
+            info: gpu_info(&bus, addr, name, "Gigabyte", vec![Zone::single("Carte graphique")], modes),
             bus,
             addr,
             direct: false,
@@ -156,8 +131,7 @@ impl FusionGpu {
     fn send(&self, bytes: &[u8]) -> Result<()> {
         let n = if self.addr == 0x62 { 8 } else { 4 };
         for i in 0..n {
-            self.bus
-                .write_byte(self.addr, bytes.get(i).copied().unwrap_or(0))?;
+            self.bus.write_byte(self.addr, bytes.get(i).copied().unwrap_or(0))?;
         }
         Ok(())
     }
@@ -173,11 +147,7 @@ impl Device for FusionGpu {
         let m = &self.info.modes[mode];
         let code = [0x01, 0x02, 0x04, 0x08, 0x10, 0x11, 0x01][mode.min(6)];
         let c = if m.is_off { Color::BLACK } else { p.color(0) };
-        let bright = if m.is_off {
-            0
-        } else {
-            p.brightness_in(0, 0x63) as u8
-        };
+        let bright = if m.is_off { 0 } else { p.brightness_in(0, 0x63) as u8 };
         self.send(&[0x88, code, p.speed_in(0, 9) as u8, bright])?;
         self.send(&[0x40, c.r, c.g, c.b])?;
         self.send(&[0xAA]) // enregistrer
@@ -221,24 +191,14 @@ impl Fusion2Gpu {
             ModeInfo::new("Statique").colors(1, 1).brightness(),
             ModeInfo::new("Respiration").colors(1, 1).speed(),
             ModeInfo::new("Flash").colors(1, 1).brightness().speed(),
-            ModeInfo::new("Double flash")
-                .colors(1, 1)
-                .brightness()
-                .speed(),
+            ModeInfo::new("Double flash").colors(1, 1).brightness().speed(),
             ModeInfo::new("Cycle de couleurs").brightness().speed(),
             ModeInfo::new("Dégradé").colors(1, 1).brightness().speed(),
             ModeInfo::new("Vague").colors(1, 1).brightness().speed(),
             ModeInfo::new("Éteint").off(),
         ];
         Fusion2Gpu {
-            info: gpu_info(
-                &bus,
-                addr,
-                name,
-                "Gigabyte",
-                vec![Zone::single("Carte graphique")],
-                modes,
-            ),
+            info: gpu_info(&bus, addr, name, "Gigabyte", vec![Zone::single("Carte graphique")], modes),
             bus,
             addr,
         }
@@ -247,10 +207,7 @@ impl Fusion2Gpu {
     /// Applique un effet à toutes les zones de la carte (jusqu'à 4).
     fn zones(&self, mode: u8, speed: u8, bright: u8, flag: u8, c: Color) -> Result<()> {
         for zone in 0..4u8 {
-            self.bus.i2c_write(
-                self.addr,
-                &[0x88, mode, speed, bright, flag, zone + 1, 0, 0],
-            )?;
+            self.bus.i2c_write(self.addr, &[0x88, mode, speed, bright, flag, zone + 1, 0, 0])?;
             let p2 = match zone {
                 0 | 1 => [0xB0, mode, c.r, c.g, c.b, c.r, c.g, c.b],
                 2 => [0xB1, mode, c.r, c.g, c.b, 0, 0, 0],
@@ -281,13 +238,7 @@ impl Device for Fusion2Gpu {
             _ => (0x01, 0),
         };
         let c = if m.is_off { Color::BLACK } else { p.color(0) };
-        let bright = if m.is_off {
-            0
-        } else if code == 0x02 {
-            0x63
-        } else {
-            p.brightness_in(0, 0x63) as u8
-        };
+        let bright = if m.is_off { 0 } else if code == 0x02 { 0x63 } else { p.brightness_in(0, 0x63) as u8 };
         self.zones(code, p.speed_in(0, 5) as u8, bright, flag, c)?;
         self.bus.i2c_write(self.addr, &[0xAA, 0, 0, 0, 0, 0, 0, 0])
     }
@@ -320,14 +271,7 @@ impl AuraGpu {
             ModeInfo::new("Éteint").off(),
         ];
         AuraGpu {
-            info: gpu_info(
-                &bus,
-                addr,
-                name,
-                "ASUS",
-                vec![Zone::single("Carte graphique")],
-                modes,
-            ),
+            info: gpu_info(&bus, addr, name, "ASUS", vec![Zone::single("Carte graphique")], modes),
             bus,
             addr,
             direct: false,
@@ -349,11 +293,7 @@ impl Device for AuraGpu {
     fn set_mode(&mut self, mode: usize, p: &HwParams) -> Result<()> {
         self.direct = false;
         let m = &self.info.modes[mode];
-        let (code, c) = if m.is_off {
-            (1, Color::BLACK)
-        } else {
-            ([1, 2, 3, 4][mode.min(3)], p.color(0))
-        };
+        let (code, c) = if m.is_off { (1, Color::BLACK) } else { ([1, 2, 3, 4][mode.min(3)], p.color(0)) };
         self.bus.write_byte_data(self.addr, 0x07, code)?;
         self.color(c)?;
         self.bus.write_byte_data(self.addr, 0x0E, 0x01)
@@ -419,14 +359,7 @@ impl MsiGpu {
             .collect();
         modes.push(ModeInfo::new("Éteint").off());
         MsiGpu {
-            info: gpu_info(
-                &bus,
-                addr,
-                name,
-                "MSI",
-                vec![Zone::single("Carte graphique")],
-                modes,
-            ),
+            info: gpu_info(&bus, addr, name, "MSI", vec![Zone::single("Carte graphique")], modes),
             bus,
             addr,
             direct: false,
@@ -509,10 +442,7 @@ impl EvgaV3 {
         }
         let modes = vec![
             ModeInfo::new("Statique").colors(1, 1).brightness(),
-            ModeInfo::new("Respiration")
-                .colors(1, 2)
-                .brightness()
-                .speed(),
+            ModeInfo::new("Respiration").colors(1, 2).brightness().speed(),
             ModeInfo::new("Arc-en-ciel").brightness().speed(),
             ModeInfo::new("Vague arc-en-ciel").brightness().speed(),
             ModeInfo::new("Étoiles").brightness().speed(),
@@ -528,8 +458,7 @@ impl EvgaV3 {
     }
 
     fn init(&self) -> Result<()> {
-        self.bus
-            .write_i2c_block(self.addr, 0xB2, &[0x04, 0xC6, 0xEB, 0xEA, 0x15])
+        self.bus.write_i2c_block(self.addr, 0xB2, &[0x04, 0xC6, 0xEB, 0xEA, 0x15])
     }
 
     fn all_modes(&self, mode: u8) -> Result<()> {
@@ -542,8 +471,7 @@ impl EvgaV3 {
     }
 
     fn static_zone(&self, z: u8, bright: u8, c: Color) -> Result<()> {
-        self.bus
-            .write_i2c_block(self.addr, 0xC1 + z, &[0x04, bright, c.r, c.g, c.b])
+        self.bus.write_i2c_block(self.addr, 0xC1 + z, &[0x04, bright, c.r, c.g, c.b])
     }
 }
 
@@ -570,39 +498,19 @@ impl Device for EvgaV3 {
                 2 => {
                     let (a, b) = (p.color(0), p.color(1));
                     let s = p.speed_in(20000, 1000) as u16;
-                    let pkt = [
-                        0x09,
-                        bright,
-                        a.r,
-                        a.g,
-                        a.b,
-                        b.r,
-                        b.g,
-                        b.b,
-                        s as u8,
-                        (s >> 8) as u8,
-                    ];
+                    let pkt = [0x09, bright, a.r, a.g, a.b, b.r, b.g, b.b, s as u8, (s >> 8) as u8];
                     self.bus.write_i2c_block(self.addr, 0xC5 + z, &pkt)?;
                 }
                 3 | 5 | 7 => {
-                    let s = if code == 7 {
-                        p.speed_in(10000, 500)
-                    } else {
-                        p.speed_in(20000, 1000)
-                    } as u16;
+                    let s = if code == 7 { p.speed_in(10000, 500) } else { p.speed_in(20000, 1000) } as u16;
                     let reg = 0xC1 + (code - 1) * 4 + z;
-                    self.bus.write_i2c_block(
-                        self.addr,
-                        reg,
-                        &[0x03, bright, s as u8, (s >> 8) as u8],
-                    )?;
+                    self.bus.write_i2c_block(self.addr, reg, &[0x03, bright, s as u8, (s >> 8) as u8])?;
                 }
                 _ => {}
             }
         }
         self.all_modes(code)?;
-        self.bus
-            .write_i2c_block(self.addr, 0x90, &[0x04, 0x9E, 0xEB, 0x00, 0x90])
+        self.bus.write_i2c_block(self.addr, 0x90, &[0x04, 0x9E, 0xEB, 0x00, 0x90])
     }
 
     fn set_leds(&mut self, colors: &[Color]) -> Result<()> {

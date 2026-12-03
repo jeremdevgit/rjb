@@ -12,9 +12,9 @@ pub fn render_icon(size: u32) -> Vec<u8> {
     let c = s * 0.5;
     let off = s * 0.13;
     let centers = [
-        (c, c - off * 1.05),              // rouge en haut
-        (c - off * 0.95, c + off * 0.62), // vert en bas à gauche
-        (c + off * 0.95, c + off * 0.62), // bleu en bas à droite
+        (c, c - off * 1.05),                  // rouge en haut
+        (c - off * 0.95, c + off * 0.62),     // vert en bas à gauche
+        (c + off * 0.95, c + off * 0.62),     // bleu en bas à droite
     ];
     for y in 0..size {
         for x in 0..size {
@@ -47,21 +47,14 @@ pub fn render_icon(size: u32) -> Vec<u8> {
 fn sample(x: f32, y: f32, s: f32, rad: f32, rd: f32, centers: &[(f32, f32); 3]) -> [f32; 4] {
     // carré arrondi
     let m = s * 0.04;
-    let (qx, qy) = (
-        (x - s / 2.0).abs() - (s / 2.0 - m - rad),
-        (y - s / 2.0).abs() - (s / 2.0 - m - rad),
-    );
+    let (qx, qy) = ((x - s / 2.0).abs() - (s / 2.0 - m - rad), (y - s / 2.0).abs() - (s / 2.0 - m - rad));
     let outside = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt() + qx.max(qy).min(0.0) - rad;
     if outside > 0.0 {
         return [0.0; 4];
     }
     let t = y / s;
     // verre sombre bleuté, plus clair en haut
-    let mut col = [
-        0.10 + 0.10 * (1.0 - t),
-        0.11 + 0.10 * (1.0 - t),
-        0.17 + 0.12 * (1.0 - t),
-    ];
+    let mut col = [0.10 + 0.10 * (1.0 - t), 0.11 + 0.10 * (1.0 - t), 0.17 + 0.12 * (1.0 - t)];
     // lumière additive des trois disques, avec halo
     let tints = [[1.0, 0.16, 0.30], [0.15, 1.0, 0.42], [0.20, 0.45, 1.0]];
     for (k, &(cx, cy)) in centers.iter().enumerate() {

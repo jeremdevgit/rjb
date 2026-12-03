@@ -191,11 +191,7 @@ pub fn linear_leds(n: usize) -> Vec<Led> {
     (0..n)
         .map(|i| Led {
             name: format!("LED {}", i + 1),
-            x: if n <= 1 {
-                0.5
-            } else {
-                i as f32 / (n - 1) as f32
-            },
+            x: if n <= 1 { 0.5 } else { i as f32 / (n - 1) as f32 },
             y: 0.5,
             w: 1.0,
         })

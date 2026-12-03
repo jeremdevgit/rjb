@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later — Copyright (C) 2026 jeremdevgit — voir LICENSE
 //! Icône de la zone de notification et son menu.
 
-use crate::engine::Shared;
 use crate::langue::{tr, trd};
+use crate::engine::Shared;
 use crate::{post, Action};
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
@@ -33,9 +33,7 @@ impl Tray {
                 "off" => Action::ToggleAllOff,
                 "rescan" => Action::Rescan,
                 "quit" => Action::Quit,
-                p if p.starts_with("profile:") => {
-                    Action::Profile(p["profile:".len()..].to_string())
-                }
+                p if p.starts_with("profile:") => Action::Profile(p["profile:".len()..].to_string()),
                 _ => return,
             };
             post(a);
@@ -53,11 +51,7 @@ impl Tray {
     pub fn rebuild(&mut self, shared: &Shared) {
         let (all_off, active, profiles) = {
             let c = shared.config.lock().unwrap();
-            (
-                c.all_off,
-                c.active_profile.clone(),
-                c.profiles.keys().cloned().collect::<Vec<_>>(),
-            )
+            (c.all_off, c.active_profile.clone(), c.profiles.keys().cloned().collect::<Vec<_>>())
         };
         let menu = Menu::new();
         let open = MenuItem::with_id("open", tr("Ouvrir rJb"), true, None);
@@ -65,8 +59,7 @@ impl Tray {
         let sub = Submenu::new(tr("Profil"), true);
         self.profile_items.clear();
         for p in &profiles {
-            let it =
-                CheckMenuItem::with_id(format!("profile:{p}"), trd(p), true, *p == active, None);
+            let it = CheckMenuItem::with_id(format!("profile:{p}"), trd(p), true, *p == active, None);
             let _ = sub.append(&it);
             self.profile_items.push((p.clone(), it));
         }

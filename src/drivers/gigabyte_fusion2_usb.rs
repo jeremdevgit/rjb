@@ -10,22 +10,8 @@ use hidapi::{DeviceInfo as HidInfo, HidApi, HidDevice};
 const RID: u8 = 0xCC;
 
 pub const HID: &[HidEntry] = &[
-    HidEntry {
-        vid: 0x048D,
-        pids: &[0x8297, 0x8950, 0x5702, 0x5711],
-        usage_page: Some(0xFF89),
-        usage: Some(0xCC),
-        interface: None,
-        open,
-    },
-    HidEntry {
-        vid: 0x0414,
-        pids: &[0xA100],
-        usage_page: Some(0xFF89),
-        usage: Some(0xCC),
-        interface: None,
-        open,
-    },
+    HidEntry { vid: 0x048D, pids: &[0x8297, 0x8950, 0x5702, 0x5711], usage_page: Some(0xFF89), usage: Some(0xCC), interface: None, open },
+    HidEntry { vid: 0x0414, pids: &[0xA100], usage_page: Some(0xFF89), usage: Some(0xCC), interface: None, open },
 ];
 
 const STRIP_HEADERS: [u8; 4] = [0x58, 0x59, 0x62, 0x63];
@@ -44,11 +30,7 @@ pub struct Fusion2Usb {
 }
 
 fn decode_order(v: u32) -> (usize, usize, usize) {
-    let (b, g, r) = (
-        (v & 0xFF) as usize,
-        ((v >> 8) & 0xFF) as usize,
-        ((v >> 16) & 0xFF) as usize,
-    );
+    let (b, g, r) = ((v & 0xFF) as usize, ((v >> 8) & 0xFF) as usize, ((v >> 16) & 0xFF) as usize);
     let valid = v >> 24 == 0 && r < 3 && g < 3 && b < 3 && r != g && r != b && g != b;
     if valid {
         (r, g, b)
@@ -73,19 +55,8 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
     if dev.get_feature_report(&mut r)? < 64 {
         return err("RGB Fusion : rapport incomplet");
     }
-    let mut order = [
-        decode_order(u32le(&r, 44)),
-        decode_order(u32le(&r, 48)),
-        (0, 1, 2),
-        (0, 1, 2),
-    ];
-    let strips = if pid == 0x5711 {
-        4
-    } else if pid == 0xA100 {
-        1
-    } else {
-        2
-    };
+    let mut order = [decode_order(u32le(&r, 44)), decode_order(u32le(&r, 48)), (0, 1, 2), (0, 1, 2)];
+    let strips = if pid == 0x5711 { 4 } else if pid == 0xA100 { 1 } else { 2 };
     if pid == 0x5711 {
         let _ = Fusion2Usb::cc(&dev, 0x61, 0, 0);
         let mut c = [0u8; 64];
@@ -106,21 +77,9 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
     }
     let modes = vec![
         ModeInfo::new("Statique").colors(1, 1).brightness(),
-        ModeInfo::new("Respiration")
-            .colors(1, 1)
-            .brightness()
-            .speed()
-            .random(),
-        ModeInfo::new("Flash")
-            .colors(1, 1)
-            .brightness()
-            .speed()
-            .random(),
-        ModeInfo::new("Double flash")
-            .colors(1, 1)
-            .brightness()
-            .speed()
-            .random(),
+        ModeInfo::new("Respiration").colors(1, 1).brightness().speed().random(),
+        ModeInfo::new("Flash").colors(1, 1).brightness().speed().random(),
+        ModeInfo::new("Double flash").colors(1, 1).brightness().speed().random(),
         ModeInfo::new("Cycle de couleurs").brightness().speed(),
         ModeInfo::new("Vague").brightness().speed(),
         ModeInfo::new("Aléatoire").brightness(),
@@ -151,14 +110,7 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
         strips,
         has_fixed,
         builtin_off: None,
-        counts: [
-            r[8] & 0x0F,
-            r[8] >> 4,
-            r[9] & 0x0F,
-            r[9] >> 4,
-            r[10] & 0x0F,
-            r[10] >> 4,
-        ],
+        counts: [r[8] & 0x0F, r[8] >> 4, r[9] & 0x0F, r[9] >> 4, r[10] & 0x0F, r[10] >> 4],
     };
     if flags & 0x02 != 0 {
         let _ = Fusion2Usb::cc(&d.dev, 0x48, 0, 0); // désactive LampArray
@@ -192,12 +144,7 @@ impl Fusion2Usb {
     }
 
     fn apply_fast(&self) {
-        let _ = Self::cc(
-            &self.dev,
-            0x28,
-            0xFF,
-            if self.pid == 0x5711 { 0x07 } else { 0x00 },
-        );
+        let _ = Self::cc(&self.dev, 0x28, 0xFF, if self.pid == 0x5711 { 0x07 } else { 0x00 });
     }
 
     fn set_builtin(&mut self, disabled_mask: u8) -> Result<()> {
@@ -223,11 +170,7 @@ impl Fusion2Usb {
         let mut per = [0u16; 4];
         match mode {
             2 => {
-                per[0] = if speed <= 6 {
-                    400 + speed as u16 * 100
-                } else {
-                    1000 + (speed as u16 - 6) * 200
-                };
+                per[0] = if speed <= 6 { 400 + speed as u16 * 100 } else { 1000 + (speed as u16 - 6) * 200 };
                 per[1] = per[0];
                 per[2] = 200;
             }
@@ -242,8 +185,7 @@ impl Fusion2Usb {
                 per[2] = speed as u16 * 200 + 700;
             }
             4 => {
-                per[0] =
-                    (speed * 100 + 300 + if speed > 8 { 1300 * (speed - 8) } else { 0 }) as u16;
+                per[0] = (speed * 100 + 300 + if speed > 8 { 1300 * (speed - 8) } else { 0 }) as u16;
                 per[1] = per[0] - 200;
                 p[30] = 7;
             }
@@ -340,11 +282,7 @@ impl Device for Fusion2Usb {
             "Aléatoire" => 8,
             _ => 1,
         };
-        let (c, bright) = if m.is_off {
-            (Color::BLACK, 0)
-        } else {
-            (p.color(0), p.brightness_in(0, 255) as u8)
-        };
+        let (c, bright) = if m.is_off { (Color::BLACK, 0) } else { (p.color(0), p.brightness_in(0, 255) as u8) };
         self.effect(code, p.speed_in(9, 0), bright, p.random && m.random, c)
     }
 

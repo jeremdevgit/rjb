@@ -50,13 +50,8 @@ pub fn windows_directory() -> Option<PathBuf> {
 /// Chemin complet d'un outil système, résolu par Windows : jamais par PATH,
 /// dossier courant ni variable d'environnement modifiable par l'appelant.
 pub fn system_tool(name: &str) -> Option<PathBuf> {
-    windows_path(windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW).map(|root| {
-        if name.is_empty() {
-            root
-        } else {
-            root.join(name)
-        }
-    })
+    windows_path(windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW)
+        .map(|root| if name.is_empty() { root } else { root.join(name) })
 }
 
 /// Lance un outil sans fenêtre et attend son code de sortie.
@@ -105,14 +100,7 @@ pub fn shell_open(target: &str) {
     let verb = w("open");
     let t = w(target);
     unsafe {
-        ShellExecuteW(
-            std::ptr::null_mut(),
-            verb.as_ptr(),
-            t.as_ptr(),
-            std::ptr::null(),
-            std::ptr::null(),
-            SW_SHOWNORMAL,
-        );
+        ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), t.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL);
     }
 }
 
@@ -123,9 +111,7 @@ pub fn open_as_user(url: &str) {
     let Some(explorer) = windows_directory().map(|root| root.join("explorer.exe")) else {
         return;
     };
-    let _ = std::process::Command::new(explorer)
-        .raw_arg(format!("\"{url}\""))
-        .spawn();
+    let _ = std::process::Command::new(explorer).raw_arg(format!("\"{url}\"")).spawn();
 }
 
 #[cfg(test)]
@@ -135,9 +121,8 @@ mod tests {
     #[test]
     fn system_tool_uses_the_windows_reported_system_directory() {
         let tool = system_tool("cmd.exe").expect("Windows must report its system directory");
-        let system =
-            windows_path(windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW)
-                .expect("Windows must report its system directory");
+        let system = windows_path(windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW)
+            .expect("Windows must report its system directory");
         assert_eq!(tool, system.join("cmd.exe"));
         assert!(tool.ends_with("cmd.exe"));
     }
@@ -146,11 +131,7 @@ mod tests {
 pub fn message(title: &str, text: &str, error: bool) {
     let t = w(title);
     let m = w(text);
-    let flags = if error {
-        MB_OK | MB_ICONERROR
-    } else {
-        MB_OK | MB_ICONINFORMATION
-    };
+    let flags = if error { MB_OK | MB_ICONERROR } else { MB_OK | MB_ICONINFORMATION };
     unsafe { MessageBoxW(std::ptr::null_mut(), m.as_ptr(), t.as_ptr(), flags) };
 }
 
@@ -160,31 +141,13 @@ pub fn reg_set_str(root: HKEY, key: &str, name: &str, value: &str) -> bool {
     let k = w(key);
     let n = w(name);
     let v = w(value);
-    unsafe {
-        RegSetKeyValueW(
-            root,
-            k.as_ptr(),
-            n.as_ptr(),
-            REG_SZ,
-            v.as_ptr() as _,
-            (v.len() * 2) as u32,
-        ) == 0
-    }
+    unsafe { RegSetKeyValueW(root, k.as_ptr(), n.as_ptr(), REG_SZ, v.as_ptr() as _, (v.len() * 2) as u32) == 0 }
 }
 
 pub fn reg_set_dword(root: HKEY, key: &str, name: &str, value: u32) -> bool {
     let k = w(key);
     let n = w(name);
-    unsafe {
-        RegSetKeyValueW(
-            root,
-            k.as_ptr(),
-            n.as_ptr(),
-            REG_DWORD,
-            &value as *const u32 as _,
-            4,
-        ) == 0
-    }
+    unsafe { RegSetKeyValueW(root, k.as_ptr(), n.as_ptr(), REG_DWORD, &value as *const u32 as _, 4) == 0 }
 }
 
 pub fn reg_get_str(root: HKEY, key: &str, name: &str) -> Option<String> {
@@ -193,15 +156,7 @@ pub fn reg_get_str(root: HKEY, key: &str, name: &str) -> Option<String> {
     let mut buf = vec![0u16; 1024];
     let mut size = (buf.len() * 2) as u32;
     let r = unsafe {
-        RegGetValueW(
-            root,
-            k.as_ptr(),
-            n.as_ptr(),
-            RRF_RT_REG_SZ,
-            std::ptr::null_mut(),
-            buf.as_mut_ptr() as _,
-            &mut size,
-        )
+        RegGetValueW(root, k.as_ptr(), n.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), buf.as_mut_ptr() as _, &mut size)
     };
     (r == 0).then(|| from_w(buf.as_ptr()))
 }
@@ -212,15 +167,7 @@ pub fn reg_get_dword(root: HKEY, key: &str, name: &str) -> Option<u32> {
     let mut v = 0u32;
     let mut size = 4u32;
     let r = unsafe {
-        RegGetValueW(
-            root,
-            k.as_ptr(),
-            n.as_ptr(),
-            RRF_RT_REG_DWORD,
-            std::ptr::null_mut(),
-            &mut v as *mut u32 as _,
-            &mut size,
-        )
+        RegGetValueW(root, k.as_ptr(), n.as_ptr(), RRF_RT_REG_DWORD, std::ptr::null_mut(), &mut v as *mut u32 as _, &mut size)
     };
     (r == 0).then_some(v)
 }
@@ -305,23 +252,12 @@ pub fn create_shortcut(lnk: &Path, target: &Path, args: &str, description: &str)
     unsafe {
         CoInitializeEx(std::ptr::null(), COINIT_APARTMENTTHREADED as u32);
         let mut link: Raw = std::ptr::null_mut();
-        if CoCreateInstance(
-            &CLSID_SHELL_LINK,
-            std::ptr::null_mut(),
-            CLSCTX_INPROC_SERVER,
-            &IID_SHELL_LINK_W,
-            &mut link,
-        ) != 0
-            || link.is_null()
-        {
+        if CoCreateInstance(&CLSID_SHELL_LINK, std::ptr::null_mut(), CLSCTX_INPROC_SERVER, &IID_SHELL_LINK_W, &mut link) != 0 || link.is_null() {
             return false;
         }
         let vt = &**(link as *mut *const ShellLinkVtbl);
         let t = w(&target.to_string_lossy());
-        let dir = w(&target
-            .parent()
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_default());
+        let dir = w(&target.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default());
         let a = w(args);
         let d = w(description);
         (vt.set_path)(link, t.as_ptr());
@@ -407,18 +343,8 @@ pub fn pick_json(save: bool, default_name: &str) -> Option<PathBuf> {
         o.lpstrFile = buf.as_mut_ptr();
         o.nMaxFile = buf.len() as u32;
         o.lpstrDefExt = ext.as_ptr();
-        o.Flags = OFN_NOCHANGEDIR
-            | OFN_PATHMUSTEXIST
-            | if save {
-                OFN_OVERWRITEPROMPT
-            } else {
-                OFN_FILEMUSTEXIST
-            };
-        let ok = if save {
-            GetSaveFileNameW(&mut o)
-        } else {
-            GetOpenFileNameW(&mut o)
-        };
+        o.Flags = OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST | if save { OFN_OVERWRITEPROMPT } else { OFN_FILEMUSTEXIST };
+        let ok = if save { GetSaveFileNameW(&mut o) } else { GetOpenFileNameW(&mut o) };
         (ok != 0).then(|| PathBuf::from(from_w(buf.as_ptr())))
     }
 }
@@ -438,11 +364,7 @@ pub fn running_processes() -> Vec<String> {
         e.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
         let mut ok = Process32FirstW(snap, &mut e) != 0;
         while ok {
-            let n = e
-                .szExeFile
-                .iter()
-                .position(|&c| c == 0)
-                .unwrap_or(e.szExeFile.len());
+            let n = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
             out.push(String::from_utf16_lossy(&e.szExeFile[..n]).to_lowercase());
             ok = Process32NextW(snap, &mut e) != 0;
         }

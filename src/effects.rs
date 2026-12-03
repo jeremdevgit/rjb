@@ -414,16 +414,8 @@ fn fire_color(h: f32) -> Color {
     if h < 0.35 {
         Color::lerp(Color::BLACK, Color::rgb(200, 10, 0), h / 0.35)
     } else if h < 0.7 {
-        Color::lerp(
-            Color::rgb(200, 10, 0),
-            Color::rgb(255, 110, 0),
-            (h - 0.35) / 0.35,
-        )
+        Color::lerp(Color::rgb(200, 10, 0), Color::rgb(255, 110, 0), (h - 0.35) / 0.35)
     } else {
-        Color::lerp(
-            Color::rgb(255, 110, 0),
-            Color::rgb(255, 220, 60),
-            (h - 0.7) / 0.3,
-        )
+        Color::lerp(Color::rgb(255, 110, 0), Color::rgb(255, 220, 60), (h - 0.7) / 0.3)
     }
 }

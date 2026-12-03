@@ -6,9 +6,9 @@ pub mod asus_aura_usb;
 pub mod corsair_commander_core;
 pub mod corsair_dram;
 pub mod corsair_hydro_platinum;
-pub mod corsair_lighting_node;
 pub mod corsair_v1;
 pub mod corsair_v1_table;
+pub mod corsair_lighting_node;
 pub mod corsair_v2;
 pub mod corsair_v2_table;
 pub mod crucial;
@@ -113,9 +113,7 @@ impl Scanner {
         let mut n = self.notices.clone();
         let seen = &self.seen;
         for name in logitech::without_lighting(&|loc| seen.contains(loc)) {
-            n.push(format!(
-                "{INFO_PREFIX}{name} : reconnu, mais sans éclairage RGB à piloter"
-            ));
+            n.push(format!("{INFO_PREFIX}{name} : reconnu, mais sans éclairage RGB à piloter"));
         }
         n
     }
@@ -146,8 +144,7 @@ impl Scanner {
             let mut seen_paths = HashSet::new();
             // appareils déjà pris par un pilote dédié (VID, PID) : les pilotes
             // génériques (LampArray…) ne passent qu'après eux
-            let mut claimed: HashSet<(u16, u16)> =
-                open.iter().filter_map(|o| hid::vid_pid_of(o)).collect();
+            let mut claimed: HashSet<(u16, u16)> = open.iter().filter_map(|o| hid::vid_pid_of(o)).collect();
             for generic in [false, true] {
                 for info in api.device_list() {
                     let loc = hid::location(info);
@@ -222,14 +219,9 @@ impl Scanner {
         gpu::detect(&mut devs);
         let pawn = pawnio::available();
         if let Err(e) = &pawn {
-            self.notices
-                .push(format!("{e} : RAM et carte mère indisponibles (Réglages)"));
+            self.notices.push(format!("{e} : RAM et carte mère indisponibles (Réglages)"));
         }
-        let (buses, errors) = if pawn.is_ok() {
-            smbus::open_buses()
-        } else {
-            (Vec::new(), Vec::new())
-        };
+        let (buses, errors) = if pawn.is_ok() { smbus::open_buses() } else { (Vec::new(), Vec::new()) };
         if errors.iter().any(|e| e.contains("administrateur")) {
             self.notices.push(ADMIN_NOTICE.to_string());
         }
@@ -272,7 +264,8 @@ impl Scanner {
 /// Message d'information (et non d'avertissement) dans la liste des appareils.
 pub const INFO_PREFIX: &str = "ℹ ";
 
-pub const ADMIN_NOTICE: &str = "Droits administrateur requis pour la RAM et la carte mère";
+pub const ADMIN_NOTICE: &str ="Droits administrateur requis pour la RAM et la carte mère";
+
 
 #[cfg(test)]
 mod tests {
@@ -285,12 +278,7 @@ mod tests {
         let r = s.scan(&Default::default(), &Default::default());
         for d in &r.new_devices {
             let i = d.info();
-            println!(
-                "appareil : {} ({:?}, {} zones)",
-                i.name,
-                i.kind,
-                i.zones.len()
-            );
+            println!("appareil : {} ({:?}, {} zones)", i.name, i.kind, i.zones.len());
         }
         for n in s.notices() {
             println!("message : {n}");

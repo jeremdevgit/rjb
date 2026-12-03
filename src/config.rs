@@ -27,7 +27,11 @@ impl Default for Lighting {
 impl Lighting {
     /// Effet de la zone `i` (la première sert de modèle si la liste est courte).
     pub fn zone_spec(zones: &[EffectSpec], i: usize) -> EffectSpec {
-        zones.get(i).or(zones.first()).cloned().unwrap_or_default()
+        zones
+            .get(i)
+            .or(zones.first())
+            .cloned()
+            .unwrap_or_default()
     }
 }
 
@@ -116,8 +120,7 @@ impl Config {
     /// Remet dans les bornes les valeurs d'un fichier venu d'ailleurs.
     fn sanitized(mut self) -> Config {
         let c = &mut self;
-        c.profiles
-            .retain(|n, _| !n.trim().is_empty() && n.chars().count() <= 64);
+        c.profiles.retain(|n, _| !n.trim().is_empty() && n.chars().count() <= 64);
         if c.profiles.is_empty() {
             c.profiles.insert("Par défaut".into(), Profile::default());
         }
@@ -125,11 +128,7 @@ impl Config {
             c.active_profile = c.profiles.keys().next().unwrap().clone();
         }
         c.fps = c.fps.clamp(5, 144);
-        c.brightness = if c.brightness.is_finite() {
-            c.brightness.clamp(0.0, 1.0)
-        } else {
-            1.0
-        };
+        c.brightness = if c.brightness.is_finite() { c.brightness.clamp(0.0, 1.0) } else { 1.0 };
         self
     }
 
@@ -148,8 +147,7 @@ impl Config {
             return Err("Ce fichier est trop volumineux pour être une configuration rJb.".into());
         }
         let bytes = std::fs::read(path).map_err(|e| format!("Lecture impossible : {e}"))?;
-        let mut c: Config =
-            serde_json::from_slice(&bytes).map_err(|e| format!("Fichier invalide : {e}"))?;
+        let mut c: Config = serde_json::from_slice(&bytes).map_err(|e| format!("Fichier invalide : {e}"))?;
         c.autostart = current.autostart;
         Ok(c.sanitized())
     }
@@ -180,3 +178,4 @@ impl Config {
         self.profile().devices.get(id)
     }
 }
+

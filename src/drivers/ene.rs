@@ -59,9 +59,7 @@ fn test(bus: &dyn I2c, addr: u8) -> bool {
             return false;
         }
     }
-    let micron: Vec<u8> = (0..6)
-        .filter_map(|i| reg_read(bus, addr, REG_MICRON_CHECK + i).ok())
-        .collect();
+    let micron: Vec<u8> = (0..6).filter_map(|i| reg_read(bus, addr, REG_MICRON_CHECK + i).ok()).collect();
     micron != b"Micron"
 }
 
@@ -89,12 +87,7 @@ pub fn detect_ram(bus: &Arc<Bus>, out: &mut Vec<Box<dyn Device>>) {
     for &a in RAM_ADDRESSES {
         if test(bus.as_ref(), a) {
             n += 1;
-            if let Some(d) = Ene::new(
-                bus.clone() as Arc<dyn I2c>,
-                a,
-                DeviceKind::Ram,
-                format!("Mémoire RGB · barrette {n}"),
-            ) {
+            if let Some(d) = Ene::new(bus.clone() as Arc<dyn I2c>, a, DeviceKind::Ram, format!("Mémoire RGB · barrette {n}")) {
                 out.push(Box::new(d));
             }
         }
@@ -109,12 +102,7 @@ pub fn detect_motherboard(bus: &Arc<Bus>, board: &str, out: &mut Vec<Box<dyn Dev
     }
     for &a in MOBO_ADDRESSES {
         if test(bus.as_ref(), a) {
-            if let Some(d) = Ene::new(
-                bus.clone() as Arc<dyn I2c>,
-                a,
-                DeviceKind::Motherboard,
-                format!("ASUS {}", pretty_name(board)),
-            ) {
+            if let Some(d) = Ene::new(bus.clone() as Arc<dyn I2c>, a, DeviceKind::Motherboard, format!("ASUS {}", pretty_name(board))) {
                 out.push(Box::new(d));
             }
         }
@@ -166,21 +154,14 @@ impl Ene {
         for (i, c) in cfg.iter_mut().enumerate() {
             *c = reg_read(bus.as_ref(), addr, REG_CONFIG_TABLE + i as u16).ok()?;
         }
-        let v1 = [
-            "LED-0116",
-            "DIMM_LED-0102",
-            "DIMM_LED-0103",
-            "AUMA0-E8K4-0101",
-        ];
+        let v1 = ["LED-0116", "DIMM_LED-0102", "DIMM_LED-0103", "AUMA0-E8K4-0101"];
         let (direct_reg, effect_reg, channel_cfg, led_count) = if v1.contains(&version.as_str()) {
             (REG_COLORS_DIRECT, REG_COLORS_EFFECT, 0x13usize, cfg[2])
         } else if version == "AUDA0-E6K5-0101" {
             (REG_COLORS_DIRECT_V2, REG_COLORS_EFFECT_V2, 0x13, cfg[2])
         } else if version == "AUMA0-E6K5-0008" {
             (REG_COLORS_DIRECT_V2, REG_COLORS_EFFECT_V2, 0x13, cfg[3])
-        } else if ["AUMA0-E6K5-0104", "AUMA0-E6K5-0105", "AUMA0-E6K5-0106"]
-            .contains(&version.as_str())
-        {
+        } else if ["AUMA0-E6K5-0104", "AUMA0-E6K5-0105", "AUMA0-E6K5-0106"].contains(&version.as_str()) {
             (REG_COLORS_DIRECT_V2, REG_COLORS_EFFECT_V2, 0x1B, cfg[2])
         } else if version.starts_with("AUMA0-E6K5-") {
             (REG_COLORS_DIRECT_V2, REG_COLORS_EFFECT_V2, 0x1B, cfg[3])
@@ -217,34 +198,12 @@ impl Ene {
         let double_fade = version == "AUDA0-E6K5-0101" && cfg[0x13..0x1B].contains(&0x0E);
         let mut list: Vec<(ModeInfo, u8)> = vec![
             (ModeInfo::new("Statique").colors(1, 1), 1),
-            (
-                ModeInfo::new("Respiration").speed().colors(1, 1).random(),
-                2,
-            ),
+            (ModeInfo::new("Respiration").speed().colors(1, 1).random(), 2),
             (ModeInfo::new("Flash").speed().colors(1, 1), 3),
             (ModeInfo::new("Cycle de couleurs").speed(), 4),
-            (
-                ModeInfo::new("Arc-en-ciel")
-                    .speed()
-                    .dirs(&[Direction::Left, Direction::Right]),
-                5,
-            ),
-            (
-                ModeInfo::new("Poursuite en fondu")
-                    .speed()
-                    .colors(1, 1)
-                    .random()
-                    .dirs(&[Direction::Left, Direction::Right]),
-                7,
-            ),
-            (
-                ModeInfo::new("Poursuite")
-                    .speed()
-                    .colors(1, 1)
-                    .random()
-                    .dirs(&[Direction::Left, Direction::Right]),
-                9,
-            ),
+            (ModeInfo::new("Arc-en-ciel").speed().dirs(&[Direction::Left, Direction::Right]), 5),
+            (ModeInfo::new("Poursuite en fondu").speed().colors(1, 1).random().dirs(&[Direction::Left, Direction::Right]), 7),
+            (ModeInfo::new("Poursuite").speed().colors(1, 1).random().dirs(&[Direction::Left, Direction::Right]), 9),
             (ModeInfo::new("Scintillement aléatoire").speed(), 13),
         ];
         if double_fade {
@@ -252,11 +211,7 @@ impl Ene {
         }
         list.push((ModeInfo::new("Éteint").off(), 0));
         let (modes, codes) = list.into_iter().unzip();
-        let vendor = if version.contains("DIMM_LED") || version.contains("AUDA") {
-            "ENE"
-        } else {
-            "ASUS"
-        };
+        let vendor = if version.contains("DIMM_LED") || version.contains("AUDA") { "ENE" } else { "ASUS" };
         Some(Ene {
             info: DeviceInfo {
                 id: format!("ene:{}:{addr:02x}", bus.name()),

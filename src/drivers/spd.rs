@@ -24,10 +24,7 @@ pub struct Slot {
 
 impl Slot {
     pub fn is_kingston(&self) -> bool {
-        matches!(
-            self.jedec,
-            JEDEC_KINGSTON | JEDEC_KINGSTON_2 | JEDEC_KINGSTON_3
-        )
+        matches!(self.jedec, JEDEC_KINGSTON | JEDEC_KINGSTON_2 | JEDEC_KINGSTON_3)
     }
 }
 
@@ -65,19 +62,14 @@ impl Ddr5<'_> {
             self.page = page;
             sleep(IO);
         }
-        let v = self
-            .bus
-            .read_byte_data(self.addr, (a as u8 & 0x7F) | 0x80)
-            .unwrap_or(0xFF);
+        let v = self.bus.read_byte_data(self.addr, (a as u8 & 0x7F) | 0x80).unwrap_or(0xFF);
         sleep(IO);
         v
     }
 }
 
 fn jedec(hi: u8, lo: u8) -> u16 {
-    ((hi as u16) << 8)
-        .wrapping_add((lo & 0x7F) as u16)
-        .wrapping_sub(1)
+    ((hi as u16) << 8).wrapping_add((lo & 0x7F) as u16).wrapping_sub(1)
 }
 
 /// Lit le SPD de chaque emplacement occupé.
@@ -93,12 +85,7 @@ pub fn read_slots(bus: &Bus) -> Vec<Slot> {
             if s.at(0x02) == 0x0C {
                 let j = jedec(s.at(0x140), s.at(0x141));
                 let manuf = (0..0x10).map(|k| s.at(0x161 + k)).collect();
-                out.push(Slot {
-                    index: i,
-                    ddr5: false,
-                    jedec: j,
-                    manuf,
-                });
+                out.push(Slot { index: i, ddr5: false, jedec: j, manuf });
             }
             let _ = bus.write_byte_data(0x36, 0x00, 0xFF); // retour en page 0
             sleep(IO);
@@ -109,31 +96,17 @@ pub fn read_slots(bus: &Bus) -> Vec<Slot> {
         let sensor = bus.read_byte_data(addr, 0x01);
         if let (Ok(0x51), Ok(t)) = (magic, sensor) {
             if t & 0xEF == 0x08 {
-                let mut s = Ddr5 {
-                    bus,
-                    addr,
-                    page: 0xFF,
-                };
+                let mut s = Ddr5 { bus, addr, page: 0xFF };
                 if s.at(0x02) == 0x12 {
                     let j = jedec(s.at(0x200), s.at(0x201));
                     let manuf = (0..0x20).map(|k| s.at(0x22B + k)).collect();
-                    out.push(Slot {
-                        index: i,
-                        ddr5: true,
-                        jedec: j,
-                        manuf,
-                    });
+                    out.push(Slot { index: i, ddr5: true, jedec: j, manuf });
                 }
                 let _ = bus.write_byte_data(addr, 0x0B, 0);
                 sleep(IO);
             }
         }
     }
-    crate::log(&format!(
-        "SPD : {:?}",
-        out.iter()
-            .map(|s| (s.index, s.ddr5, format!("{:04x}", s.jedec)))
-            .collect::<Vec<_>>()
-    ));
+    crate::log(&format!("SPD : {:?}", out.iter().map(|s| (s.index, s.ddr5, format!("{:04x}", s.jedec))).collect::<Vec<_>>()));
     out
 }

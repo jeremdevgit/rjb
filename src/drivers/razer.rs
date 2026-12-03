@@ -40,11 +40,10 @@ const EXTENDED_ARGB: u8 = 4;
 
 /// Appareils dont les effets visent l'identifiant de LED 0 (et non le rétroéclairage).
 const LED_ID_ZERO: &[u16] = &[
-    0x0086, 0x0088, 0x0099, 0x00CB, 0x00B9, 0x00AA, 0x00AB, 0x00CC, 0x00CD, 0x00AC, 0x00D6, 0x00D7,
-    0x00D8, 0x0F08, 0x0F20, 0x028C, 0x029D, 0x028A, 0x0F26, 0x0F09, 0x00AF, 0x00B0, 0x0F1A, 0x005C,
-    0x0084, 0x008C, 0x0098, 0x0298, 0x0296, 0x0292, 0x0290, 0x0C04, 0x0C08, 0x0068, 0x0C02, 0x0C01,
-    0x0C06, 0x0F0D, 0x0F2B, 0x0532, 0x054A, 0x006C, 0x0069, 0x0F1D, 0x00A4, 0x0093, 0x008D, 0x00A7,
-    0x00A8, 0x00E7, 0x00E8, 0x0F13, 0x0C05, 0x0244, 0x022B,
+    0x0086, 0x0088, 0x0099, 0x00CB, 0x00B9, 0x00AA, 0x00AB, 0x00CC, 0x00CD, 0x00AC, 0x00D6, 0x00D7, 0x00D8, 0x0F08,
+    0x0F20, 0x028C, 0x029D, 0x028A, 0x0F26, 0x0F09, 0x00AF, 0x00B0, 0x0F1A, 0x005C, 0x0084, 0x008C, 0x0098, 0x0298,
+    0x0296, 0x0292, 0x0290, 0x0C04, 0x0C08, 0x0068, 0x0C02, 0x0C01, 0x0C06, 0x0F0D, 0x0F2B, 0x0532, 0x054A, 0x006C,
+    0x0069, 0x0F1D, 0x00A4, 0x0093, 0x008D, 0x00A7, 0x00A8, 0x00E7, 0x00E8, 0x0F13, 0x0C05, 0x0244, 0x022B,
 ];
 
 fn zone_name(n: &str) -> String {
@@ -90,21 +89,9 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
         for r in 0..rows {
             for c in 0..cols {
                 leds.push(Led {
-                    name: if rows * cols == 1 {
-                        zone_name(z.0)
-                    } else {
-                        format!("LED {}", r * cols + c + 1)
-                    },
-                    x: if cols > 1 {
-                        c as f32 / (cols - 1) as f32
-                    } else {
-                        0.5
-                    },
-                    y: if rows > 1 {
-                        r as f32 / (rows - 1) as f32
-                    } else {
-                        0.5
-                    },
+                    name: if rows * cols == 1 { zone_name(z.0) } else { format!("LED {}", r * cols + c + 1) },
+                    x: if cols > 1 { c as f32 / (cols - 1) as f32 } else { 0.5 },
+                    y: if rows > 1 { r as f32 / (rows - 1) as f32 } else { 0.5 },
                     w: 1.0,
                 });
             }
@@ -146,16 +133,8 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
         matrix: d.3,
         rows: d.5 as usize,
         cols: d.6 as usize,
-        led_id: if LED_ID_ZERO.contains(&pid) {
-            0x00
-        } else {
-            0x05
-        },
-        report_id: if pid == 0x0532 || pid == 0x054A {
-            0x07
-        } else {
-            0x00
-        },
+        led_id: if LED_ID_ZERO.contains(&pid) { 0x00 } else { 0x05 },
+        report_id: if pid == 0x0532 || pid == 0x054A { 0x07 } else { 0x00 },
         in_custom: false,
     };
     // quelques accessoires doivent passer en mode logiciel
@@ -261,49 +240,19 @@ impl Device for Razer {
         match (m.name.as_str(), ext) {
             ("Éteint", true) => self.effect_ext(0x00, &[]),
             ("Éteint", false) => self.send(0x03, 0x0A, &[0x00]),
-            ("Statique", true) => self.send_sized(
-                0x0F,
-                0x02,
-                0x09,
-                &[0, self.led_id, 0x01, 0, 0, 0x01, c1.r, c1.g, c1.b],
-            ),
+            ("Statique", true) => self.send_sized(0x0F, 0x02, 0x09, &[0, self.led_id, 0x01, 0, 0, 0x01, c1.r, c1.g, c1.b]),
             ("Statique", false) => self.send(0x03, 0x0A, &[0x06, c1.r, c1.g, c1.b]),
             ("Respiration", true) if random => self.effect_ext(0x02, &[]),
             ("Respiration", true) if two => self.send_sized(
                 0x0F,
                 0x02,
                 0x0C,
-                &[
-                    0,
-                    self.led_id,
-                    0x02,
-                    0x02,
-                    0,
-                    0x02,
-                    c1.r,
-                    c1.g,
-                    c1.b,
-                    c2.r,
-                    c2.g,
-                    c2.b,
-                ],
+                &[0, self.led_id, 0x02, 0x02, 0, 0x02, c1.r, c1.g, c1.b, c2.r, c2.g, c2.b],
             ),
-            ("Respiration", true) => self.send_sized(
-                0x0F,
-                0x02,
-                0x09,
-                &[0, self.led_id, 0x02, 0x01, 0, 0x01, c1.r, c1.g, c1.b],
-            ),
+            ("Respiration", true) => self.send_sized(0x0F, 0x02, 0x09, &[0, self.led_id, 0x02, 0x01, 0, 0x01, c1.r, c1.g, c1.b]),
             ("Respiration", false) if random => self.send_sized(0x03, 0x0A, 0x08, &[0x03, 0x03]),
-            ("Respiration", false) if two => self.send_sized(
-                0x03,
-                0x0A,
-                0x08,
-                &[0x03, 0x02, c1.r, c1.g, c1.b, c2.r, c2.g, c2.b],
-            ),
-            ("Respiration", false) => {
-                self.send_sized(0x03, 0x0A, 0x08, &[0x03, 0x01, c1.r, c1.g, c1.b])
-            }
+            ("Respiration", false) if two => self.send_sized(0x03, 0x0A, 0x08, &[0x03, 0x02, c1.r, c1.g, c1.b, c2.r, c2.g, c2.b]),
+            ("Respiration", false) => self.send_sized(0x03, 0x0A, 0x08, &[0x03, 0x01, c1.r, c1.g, c1.b]),
             ("Cycle de couleurs", true) => self.effect_ext(0x03, &[]),
             ("Cycle de couleurs", false) => self.send(0x03, 0x0A, &[0x04]),
             ("Vague", ext) => {
@@ -319,32 +268,9 @@ impl Device for Razer {
                 if random {
                     self.send_sized(0x0F, 0x02, 0x06, &[0, self.led_id, 0x07, 0x00, speed, 0])
                 } else if two {
-                    self.send_sized(
-                        0x0F,
-                        0x02,
-                        0x0C,
-                        &[
-                            0,
-                            self.led_id,
-                            0x07,
-                            0x02,
-                            speed,
-                            2,
-                            c1.r,
-                            c1.g,
-                            c1.b,
-                            c2.r,
-                            c2.g,
-                            c2.b,
-                        ],
-                    )
+                    self.send_sized(0x0F, 0x02, 0x0C, &[0, self.led_id, 0x07, 0x02, speed, 2, c1.r, c1.g, c1.b, c2.r, c2.g, c2.b])
                 } else {
-                    self.send_sized(
-                        0x0F,
-                        0x02,
-                        0x09,
-                        &[0, self.led_id, 0x07, 0x01, speed, 1, c1.r, c1.g, c1.b],
-                    )
+                    self.send_sized(0x0F, 0x02, 0x09, &[0, self.led_id, 0x07, 0x01, speed, 1, c1.r, c1.g, c1.b])
                 }
             }
             _ => Ok(()),
@@ -357,11 +283,7 @@ impl Device for Razer {
             let mut rgb = Vec::with_capacity(self.cols * 3);
             for c in 0..self.cols {
                 let k = r * self.cols + c;
-                let col = if k < total {
-                    colors.get(k).copied().unwrap_or(Color::BLACK)
-                } else {
-                    Color::BLACK
-                };
+                let col = if k < total { colors.get(k).copied().unwrap_or(Color::BLACK) } else { Color::BLACK };
                 rgb.extend_from_slice(&[col.r, col.g, col.b]);
             }
             self.row(r, &rgb)?;

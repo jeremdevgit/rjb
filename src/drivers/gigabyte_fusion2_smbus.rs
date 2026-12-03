@@ -58,10 +58,7 @@ const MODES: &[(&str, u8, u8, u8, bool)] = &[
 
 pub fn detect(bus: &Arc<Bus>, manufacturer: &str, board: &str, out: &mut Vec<Box<dyn Device>>) {
     let (_, _, sub_vendor, _) = bus.pci;
-    if !manufacturer.starts_with("Gigabyte")
-        || sub_vendor != 0x1458
-        || !BOARDS.iter().any(|b| b.eq_ignore_ascii_case(board))
-    {
+    if !manufacturer.starts_with("Gigabyte") || sub_vendor != 0x1458 || !BOARDS.iter().any(|b| b.eq_ignore_ascii_case(board)) {
         return;
     }
     if bus.quick(ADDR).is_err() {
@@ -158,11 +155,7 @@ impl Device for Fusion2Smbus {
 
     fn set_mode(&mut self, mode: usize, p: &HwParams) -> Result<()> {
         let m = self.info.modes[mode].clone();
-        let (_, code, slow, fast, _) = if m.is_off {
-            MODES[0]
-        } else {
-            MODES[mode.min(MODES.len() - 1)]
-        };
+        let (_, code, slow, fast, _) = if m.is_off { MODES[0] } else { MODES[mode.min(MODES.len() - 1)] };
         let c = if m.is_off { Color::BLACK } else { p.color(0) };
         let t = p.speed_in(0, 100) as i32;
         let speed = (slow as i32 + (fast as i32 - slow as i32) * t / 100) as u8;
@@ -175,13 +168,7 @@ impl Device for Fusion2Smbus {
 
     fn set_leds(&mut self, colors: &[Color]) -> Result<()> {
         for (k, &(slot, _)) in SLOTS.iter().enumerate() {
-            self.set_slot(
-                slot,
-                STATIC,
-                0,
-                0x64,
-                colors.get(k).copied().unwrap_or(Color::BLACK),
-            );
+            self.set_slot(slot, STATIC, 0, 0x64, colors.get(k).copied().unwrap_or(Color::BLACK));
         }
         self.flush()
     }

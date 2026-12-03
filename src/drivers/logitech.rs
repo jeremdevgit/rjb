@@ -120,14 +120,7 @@ impl Link {
         }
     }
 
-    fn request_t(
-        &self,
-        feat: u8,
-        func: u8,
-        params: &[u8],
-        timeout: Duration,
-        tries: u32,
-    ) -> std::result::Result<[u8; 16], ReqErr> {
+    fn request_t(&self, feat: u8, func: u8, params: &[u8], timeout: Duration, tries: u32) -> std::result::Result<[u8; 16], ReqErr> {
         let mut last = ReqErr::Timeout;
         for _ in 0..tries {
             self.write(feat, func, params)?;
@@ -222,11 +215,7 @@ pub struct Logitech {
 fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
     let receiver = RECEIVERS.contains(&i.product_id())
         || i.product_string().is_some_and(|s| s.contains("Receiver"));
-    let indices: Vec<u8> = if receiver {
-        (1..=6).collect()
-    } else {
-        vec![0xFF]
-    };
+    let indices: Vec<u8> = if receiver { (1..=6).collect() } else { vec![0xFF] };
     let loc = hid::location(i);
     NO_LIGHT.lock().unwrap().retain(|(l, _)| *l != loc);
     let mut out: Vec<Box<dyn Device>> = Vec::new();
@@ -239,11 +228,7 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
             continue;
         }
         answered += 1;
-        let vl = if receiver {
-            None
-        } else {
-            very_long_sibling(api, i)
-        };
+        let vl = if receiver { None } else { very_long_sibling(api, i) };
         // une erreur sur un appareil du récepteur ne doit pas masquer les autres
         match Logitech::probe(link, i, receiver, vl) {
             Ok(Some(d)) => out.push(Box::new(d)),
@@ -266,9 +251,7 @@ fn very_long_sibling(api: &HidApi, i: &HidInfo) -> Option<HidDevice> {
         let p = p.to_lowercase();
         match p.find("&col") {
             Some(s) => {
-                let end = p[s + 4..]
-                    .find(|c: char| !c.is_ascii_hexdigit())
-                    .map_or(p.len(), |e| s + 4 + e);
+                let end = p[s + 4..].find(|c: char| !c.is_ascii_hexdigit()).map_or(p.len(), |e| s + 4 + e);
                 format!("{}{}", &p[..s], &p[end..])
             }
             None => p,
@@ -324,15 +307,9 @@ fn effect_name(id: u16) -> Option<ModeInfo> {
         0x0001 => ModeInfo::new("Statique").colors(1, 1),
         0x0002 => ModeInfo::new("Pulsation").colors(1, 1).speed(),
         0x0003 | 0x0015 => ModeInfo::new("Cycle de couleurs").speed().brightness(),
-        0x0004 | 0x0016 => ModeInfo::new("Vague")
-            .speed()
-            .brightness()
-            .dirs(&[Right, Left, Down, Up, Out, In]),
+        0x0004 | 0x0016 => ModeInfo::new("Vague").speed().brightness().dirs(&[Right, Left, Down, Up, Out, In]),
         0x0007 => ModeInfo::new("Réactif au son").colors(0, 1).speed(),
-        0x000A => ModeInfo::new("Respiration")
-            .colors(1, 1)
-            .speed()
-            .brightness(),
+        0x000A => ModeInfo::new("Respiration").colors(1, 1).speed().brightness(),
         0x000B | 0x0017 => ModeInfo::new("Ondulation").colors(1, 1).speed(),
         0x000E => ModeInfo::new("Décomposition").speed().brightness(),
         0x000F => ModeInfo::new("Signature 1").speed().brightness(),
@@ -356,8 +333,7 @@ fn location_name(loc: u16) -> String {
 /// Nom de touche (table `layout::KEYS`) pour un identifiant de zone 0x8081.
 fn key_for_zone(z: u8) -> Option<&'static str> {
     const LETTERS: [&str; 26] = [
-        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R",
-        "S", "T", "U", "V", "W", "X", "Y", "Z",
+        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
     ];
     const DIGITS: [&str; 10] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
     Some(match z {
@@ -381,9 +357,7 @@ fn key_for_zone(z: u8) -> Option<&'static str> {
         52 => ".",
         53 => "/",
         54 => "Verr. maj",
-        55..=66 => [
-            "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
-        ][z as usize - 55],
+        55..=66 => ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"][z as usize - 55],
         67 => "Impr. écran",
         68 => "Arrêt défil.",
         69 => "Pause",
@@ -403,10 +377,7 @@ fn key_for_zone(z: u8) -> Option<&'static str> {
         83 => "Num -",
         84 => "Num +",
         85 => "Num Entrée",
-        86..=95 => [
-            "Num 1", "Num 2", "Num 3", "Num 4", "Num 5", "Num 6", "Num 7", "Num 8", "Num 9",
-            "Num 0",
-        ][z as usize - 86],
+        86..=95 => ["Num 1", "Num 2", "Num 3", "Num 4", "Num 5", "Num 6", "Num 7", "Num 8", "Num 9", "Num 0"][z as usize - 86],
         96 => "Num .",
         97 => "<",
         98 => "Menu",
@@ -430,12 +401,7 @@ fn key_for_zone(z: u8) -> Option<&'static str> {
 }
 
 impl Logitech {
-    fn probe(
-        link: Link,
-        i: &HidInfo,
-        wireless: bool,
-        vl: Option<HidDevice>,
-    ) -> Result<Option<Logitech>> {
+    fn probe(link: Link, i: &HidInfo, wireless: bool, vl: Option<HidDevice>) -> Result<Option<Logitech>> {
         let idx_rgb8071 = link.feature(F_RGB_8071);
         let (page, idx_rgb) = if idx_rgb8071 != 0 {
             (Page::P8071, idx_rgb8071)
@@ -443,11 +409,7 @@ impl Logitech {
             (Page::P8070, link.feature(F_LED_8070))
         };
         let idx_perkey = link.feature(F_PERKEY);
-        let idx_v1 = if idx_perkey == 0 && vl.is_some() {
-            link.feature(F_PERKEY_V1)
-        } else {
-            0
-        };
+        let idx_v1 = if idx_perkey == 0 && vl.is_some() { link.feature(F_PERKEY_V1) } else { 0 };
         let (name, dtype) = device_name(&link, i);
         if idx_rgb == 0 && idx_perkey == 0 && idx_v1 == 0 {
             // reconnu, mais rien à éclairer (PRO X SUPERLIGHT 2, G305, G502 X…)
@@ -513,9 +475,7 @@ impl Logitech {
             14 => DeviceKind::Speaker,
             15 => DeviceKind::Microphone,
             _ if d.perkey => DeviceKind::Keyboard,
-            _ if i.product_id() == 0xC53A || d.info.name.contains("POWERPLAY") => {
-                DeviceKind::Mousemat
-            }
+            _ if i.product_id() == 0xC53A || d.info.name.contains("POWERPLAY") => DeviceKind::Mousemat,
             _ => DeviceKind::Other,
         };
 
@@ -569,20 +529,14 @@ impl Logitech {
         }
         let l = &self.link;
         let count = match self.page {
-            Page::P8071 => l
-                .request(self.idx_rgb, 0x00, &[0xFF, 0xFF, 0x00])
-                .map(|d| d[2]),
+            Page::P8071 => l.request(self.idx_rgb, 0x00, &[0xFF, 0xFF, 0x00]).map(|d| d[2]),
             Page::P8070 => l.request(self.idx_rgb, 0x00, &[]).map(|d| d[0]),
         }
         .unwrap_or(0);
         for ci in 0..count.min(16) {
             let r = match self.page {
-                Page::P8071 => l
-                    .request(self.idx_rgb, 0x00, &[ci, 0xFF])
-                    .map(|d| (((d[2] as u16) << 8) | d[3] as u16, d[4])),
-                Page::P8070 => l
-                    .request(self.idx_rgb, 0x10, &[ci, 0x00])
-                    .map(|d| (((d[1] as u16) << 8) | d[2] as u16, d[3])),
+                Page::P8071 => l.request(self.idx_rgb, 0x00, &[ci, 0xFF]).map(|d| (((d[2] as u16) << 8) | d[3] as u16, d[4])),
+                Page::P8070 => l.request(self.idx_rgb, 0x10, &[ci, 0x00]).map(|d| (((d[1] as u16) << 8) | d[2] as u16, d[3])),
             };
             let Ok((location, n)) = r else { continue };
             let mut effects = Vec::new();
@@ -609,10 +563,7 @@ impl Logitech {
         }
         let mut ids = Vec::new();
         for page in 0..3u8 {
-            let Ok(d) = self
-                .link
-                .request(self.idx_perkey, 0x00, &[0x00, page, 0x00])
-            else {
+            let Ok(d) = self.link.request(self.idx_perkey, 0x00, &[0x00, page, 0x00]) else {
                 continue;
             };
             for bit in 0..112u16 {
@@ -655,13 +606,7 @@ impl Logitech {
         for kt in [0x0001u16, 0x0004, 0x0010, 0x0040] {
             for page in 0..12u16 {
                 let start = page * 14;
-                let q = [
-                    (kt >> 8) as u8,
-                    kt as u8,
-                    (start >> 8) as u8,
-                    start as u8,
-                    0,
-                ];
+                let q = [(kt >> 8) as u8, kt as u8, (start >> 8) as u8, start as u8, 0];
                 if self.link.write(self.idx_v1, 0x20, &q).is_err() {
                     break;
                 }
@@ -674,12 +619,7 @@ impl Logitech {
                         break;
                     }
                     match vl.read_timeout(&mut b, left.as_millis().max(1) as i32) {
-                        Ok(n)
-                            if n >= 12
-                                && b[0] == 0x12
-                                && b[2] == self.idx_v1
-                                && b[3] == (0x20 | SWID) =>
-                        {
+                        Ok(n) if n >= 12 && b[0] == 0x12 && b[2] == self.idx_v1 && b[3] == (0x20 | SWID) => {
                             for e in 0..14 {
                                 let id = b[8 + e * 4];
                                 if id != 0 {
@@ -762,9 +702,7 @@ impl Logitech {
             }
         }
         // les couleurs n'apparaissent qu'après FlushLEDS
-        let _ = self
-            .link
-            .request_t(self.idx_v1, 0x50, &[], Duration::from_millis(120), 2);
+        let _ = self.link.request_t(self.idx_v1, 0x50, &[], Duration::from_millis(120), 2);
         self.link.drain();
         self.sent = colors.to_vec();
         Ok(())
@@ -785,13 +723,9 @@ impl Logitech {
 
     fn host_mode(&self, host: bool) {
         if self.idx_profile != 0 {
-            let _ = self
-                .link
-                .request(self.idx_profile, 0x60, &[if host { 0x05 } else { 0x03 }]);
+            let _ = self.link.request(self.idx_profile, 0x60, &[if host { 0x05 } else { 0x03 }]);
         } else if self.idx_onboard != 0 {
-            let _ = self
-                .link
-                .request(self.idx_onboard, 0x10, &[if host { 0x02 } else { 0x01 }]);
+            let _ = self.link.request(self.idx_onboard, 0x10, &[if host { 0x02 } else { 0x01 }]);
         }
     }
 
@@ -804,24 +738,11 @@ impl Logitech {
             Page::P8071 => {
                 self.sw_control(3, 6);
                 if self.idx_disable_keys != 0 {
-                    let _ = self.link.request_t(
-                        self.idx_disable_keys,
-                        0x30,
-                        &[],
-                        Duration::from_millis(150),
-                        1,
-                    );
-                    let _ = self.link.request_t(
-                        self.idx_disable_keys,
-                        0x10,
-                        &[],
-                        Duration::from_millis(150),
-                        1,
-                    );
+                    let _ = self.link.request_t(self.idx_disable_keys, 0x30, &[], Duration::from_millis(150), 1);
+                    let _ = self.link.request_t(self.idx_disable_keys, 0x10, &[], Duration::from_millis(150), 1);
                 }
                 if self.idx_rgb != 0 {
-                    let _ = self.link.request(self.idx_rgb, 0x80, &[0x01, 0x01]);
-                    // RGB power mode actif
+                    let _ = self.link.request(self.idx_rgb, 0x80, &[0x01, 0x01]); // RGB power mode actif
                 }
                 self.host_mode(true);
             }
@@ -838,16 +759,7 @@ impl Logitech {
         self.upgraded = true;
     }
 
-    fn set_zone_effect(
-        &self,
-        cluster: u8,
-        eff: &Effect,
-        c: Color,
-        period: u16,
-        bright: u8,
-        dir: u8,
-        persist: bool,
-    ) -> Result<()> {
+    fn set_zone_effect(&self, cluster: u8, eff: &Effect, c: Color, period: u16, bright: u8, dir: u8, persist: bool) -> Result<()> {
         let mut d = [0u8; 16];
         d[0] = cluster;
         d[1] = eff.index;
@@ -959,13 +871,8 @@ impl Logitech {
 
     fn frame_end(&self) -> Result<()> {
         for _ in 0..30 {
-            self.link
-                .write(self.idx_perkey, 0x70, &[0u8; 16])
-                .map_err(Error::from)?;
-            match self
-                .link
-                .wait(self.idx_perkey, 0x70, Duration::from_millis(100))
-            {
+            self.link.write(self.idx_perkey, 0x70, &[0u8; 16]).map_err(Error::from)?;
+            match self.link.wait(self.idx_perkey, 0x70, Duration::from_millis(100)) {
                 Ok(_) => return Ok(()),
                 Err(ReqErr::Hidpp(8)) => std::thread::sleep(Duration::from_millis(5)),
                 Err(ReqErr::Timeout) => return Ok(()),
@@ -1010,9 +917,7 @@ impl Logitech {
         // envoi en pipeline, fenêtre de 8 paquets non acquittés
         let mut inflight = 0;
         for (func, p) in &packets {
-            self.link
-                .write(self.idx_perkey, *func, p)
-                .map_err(Error::from)?;
+            self.link.write(self.idx_perkey, *func, p).map_err(Error::from)?;
             inflight += 1;
             if inflight >= 8 {
                 self.read_ack(Duration::from_millis(60));
@@ -1039,15 +944,9 @@ impl Logitech {
             if left.is_zero() {
                 return false;
             }
-            match self
-                .link
-                .dev
-                .read_timeout(&mut b, left.as_millis().max(1) as i32)
-            {
+            match self.link.dev.read_timeout(&mut b, left.as_millis().max(1) as i32) {
                 Ok(n) if n >= 4 && b[1] == self.link.idx => {
-                    if (b[2] == self.idx_perkey && b[3] & 0x0F == SWID)
-                        || (b[2] == 0xFF && b[3] == self.idx_perkey)
-                    {
+                    if (b[2] == self.idx_perkey && b[3] & 0x0F == SWID) || (b[2] == 0xFF && b[3] == self.idx_perkey) {
                         return true;
                     }
                 }
