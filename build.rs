@@ -10,12 +10,15 @@ fn main() {
     let ico = out.join("rjb.ico");
     std::fs::write(&ico, ico_bytes(&[16, 20, 24, 32, 48, 64, 256])).unwrap();
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        let mut res = winres::WindowsResource::new();
+        let mut res = winresource::WindowsResource::new();
         res.set_icon(ico.to_str().unwrap());
         res.set("ProductName", "rJb");
         res.set("FileDescription", "rJb - contrôle RGB unifié");
         res.set("CompanyName", "jeremdevgit");
-        res.set("LegalCopyright", "Copyright (C) 2026 jeremdevgit - logiciel libre sous licence GPL-2.0-or-later");
+        res.set(
+            "LegalCopyright",
+            "Copyright (C) 2026 jeremdevgit - logiciel libre sous licence GPL-2.0-or-later",
+        );
         res.set_manifest(
             r#"<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
 <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges>

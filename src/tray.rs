@@ -26,7 +26,7 @@ impl Tray {
                 post(Action::Open);
             }
         }));
-        MenuEvent::set_event_handler(Some(|e: MenuEvent| {
+        MenuEvent::set_event_handler(Some(std::sync::Arc::new(|e: MenuEvent| {
             let id = e.id.0.as_str();
             let a = match id {
                 "open" => Action::Open,
@@ -37,7 +37,7 @@ impl Tray {
                 _ => return,
             };
             post(a);
-        }));
+        })));
         let mut t = Tray {
             icon: None,
             off_item: None,
