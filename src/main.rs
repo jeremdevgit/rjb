@@ -99,7 +99,11 @@ pub fn log(msg: &str) {
     if let Some(d) = p.parent() {
         let _ = std::fs::create_dir_all(d);
     }
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(p) {
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(p)
+    {
         let _ = writeln!(f, "{msg}");
     }
 }
@@ -306,7 +310,11 @@ fn create_hidden_window() -> HWND {
         filter.dbcc_size = std::mem::size_of::<DEV_BROADCAST_DEVICEINTERFACE_W>() as u32;
         filter.dbcc_devicetype = DBT_DEVTYP_DEVICEINTERFACE;
         filter.dbcc_classguid = GUID::from_u128(0x4d1e55b2_f16f_11cf_88cb_001111000030);
-        RegisterDeviceNotificationW(hwnd as _, &filter as *const _ as _, DEVICE_NOTIFY_WINDOW_HANDLE);
+        RegisterDeviceNotificationW(
+            hwnd as _,
+            &filter as *const _ as _,
+            DEVICE_NOTIFY_WINDOW_HANDLE,
+        );
         // rJb tourne souvent en administrateur : on accepte le seul message
         // « ouvrir la fenêtre » venant d'un lancement normal (menu Démarrer)
         ChangeWindowMessageFilterEx(hwnd, WM_APP_ACTION, MSGFLT_ALLOW, std::ptr::null_mut());

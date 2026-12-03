@@ -8,8 +8,9 @@ use crate::langue::{tr, trd, trf};
 use crate::model::*;
 use crate::{handle_common, take_actions, Action};
 use eframe::egui::{
-    self, pos2, vec2, Align, Align2, Color32, CornerRadius, CursorIcon, FontData, FontDefinitions, FontFamily,
-    FontId, Frame, Layout, Margin, Mesh, Pos2, Rect, RichText, Sense, Shadow, Stroke, StrokeKind, TextureHandle, Ui,
+    self, pos2, vec2, Align, Align2, Color32, CornerRadius, CursorIcon, FontData, FontDefinitions,
+    FontFamily, FontId, Frame, Layout, Margin, Mesh, Pos2, Rect, RichText, Sense, Shadow, Stroke,
+    StrokeKind, TextureHandle, Ui,
 };
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
@@ -50,7 +51,11 @@ pub fn run(shared: Arc<Shared>) {
         ..Default::default()
     };
     let s = shared.clone();
-    let _ = eframe::run_native("rJb", opts, Box::new(move |cc| Ok(Box::new(App::new(cc, s)))));
+    let _ = eframe::run_native(
+        "rJb",
+        opts,
+        Box::new(move |cc| Ok(Box::new(App::new(cc, s)))),
+    );
     crate::set_ui_ctx(None);
     shared.ui_visible.store(false, Ordering::Relaxed);
 }
@@ -118,16 +123,35 @@ pub(crate) fn apply_backdrop(cc: &eframe::CreationContext<'_>) -> bool {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use windows_sys::Win32::Graphics::Dwm::*;
     use windows_sys::Win32::UI::Controls::MARGINS;
-    let Ok(h) = cc.window_handle() else { return false };
-    let RawWindowHandle::Win32(h) = h.as_raw() else { return false };
+    let Ok(h) = cc.window_handle() else {
+        return false;
+    };
+    let RawWindowHandle::Win32(h) = h.as_raw() else {
+        return false;
+    };
     let hwnd = h.hwnd.get() as *mut core::ffi::c_void;
     unsafe {
         let dark: i32 = 1;
-        DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE as u32, &dark as *const _ as _, 4);
+        DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
+            &dark as *const _ as _,
+            4,
+        );
         let corner: i32 = 2; // DWMWCP_ROUND
-        DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE as u32, &corner as *const _ as _, 4);
+        DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE as u32,
+            &corner as *const _ as _,
+            4,
+        );
         let backdrop: i32 = DWMSBT_TRANSIENTWINDOW; // acrylique
-        let ok = DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE as u32, &backdrop as *const _ as _, 4) == 0;
+        let ok = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_SYSTEMBACKDROP_TYPE as u32,
+            &backdrop as *const _ as _,
+            4,
+        ) == 0;
         if ok {
             let m = MARGINS {
                 cxLeftWidth: -1,
@@ -154,7 +178,9 @@ pub(crate) fn setup_style(ctx: &egui::Context) {
     let mut add = |name: &str, files: &[&str], family: FontFamily, front: bool| -> bool {
         for f in files {
             if let Ok(b) = std::fs::read(format!("{dir}{f}")) {
-                fonts.font_data.insert(name.into(), Arc::new(FontData::from_owned(b)));
+                fonts
+                    .font_data
+                    .insert(name.into(), Arc::new(FontData::from_owned(b)));
                 let fam = fonts.families.entry(family.clone()).or_default();
                 if front {
                     fam.insert(0, name.into());
@@ -166,9 +192,19 @@ pub(crate) fn setup_style(ctx: &egui::Context) {
         }
         false
     };
-    let _ = add("ui", &["SegUIVar.ttf", "segoeui.ttf"], FontFamily::Proportional, true);
+    let _ = add(
+        "ui",
+        &["SegUIVar.ttf", "segoeui.ttf"],
+        FontFamily::Proportional,
+        true,
+    );
     let _ = add("sym", &["seguisym.ttf"], FontFamily::Proportional, false);
-    let _ = add("bold", &["seguisb.ttf", "segoeuib.ttf"], FontFamily::Name("bold".into()), true);
+    let _ = add(
+        "bold",
+        &["seguisb.ttf", "segoeuib.ttf"],
+        FontFamily::Name("bold".into()),
+        true,
+    );
     // chinois / japonais : police de Windows chargée seulement pour ces langues
     let lang = crate::langue::actuelle();
     let mut cjk = 0u8;
@@ -194,13 +230,13 @@ pub(crate) fn setup_style(ctx: &egui::Context) {
     let mut v = egui::Visuals::dark();
     v.panel_fill = Color32::TRANSPARENT;
     v.window_fill = Color32::from_rgba_unmultiplied(22, 24, 36, 240);
-    v.window_stroke = Stroke::new(1.0_f32,glass(30));
+    v.window_stroke = Stroke::new(1.0_f32, glass(30));
     v.window_corner_radius = CornerRadius::same(16);
     v.menu_corner_radius = CornerRadius::same(12);
     v.extreme_bg_color = Color32::from_rgba_unmultiplied(0, 0, 0, 70);
     v.faint_bg_color = glass(8);
     v.selection.bg_fill = ACCENT;
-    v.selection.stroke = Stroke::new(1.0_f32,TEXT);
+    v.selection.stroke = Stroke::new(1.0_f32, TEXT);
     v.slider_trailing_fill = true;
     v.override_text_color = Some(TEXT);
     v.hyperlink_color = CYAN;
@@ -214,20 +250,26 @@ pub(crate) fn setup_style(ctx: &egui::Context) {
         w.bg_fill = glass(a);
         w.weak_bg_fill = glass(a);
         w.corner_radius = CornerRadius::same(10);
-        w.bg_stroke = Stroke::new(1.0_f32,glass(if a == 0 { 18 } else { a / 2 + 14 }));
-        w.fg_stroke = Stroke::new(1.0_f32,TEXT);
+        w.bg_stroke = Stroke::new(1.0_f32, glass(if a == 0 { 18 } else { a / 2 + 14 }));
+        w.fg_stroke = Stroke::new(1.0_f32, TEXT);
     }
-    v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32,DIM);
+    v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, DIM);
     ctx.set_visuals(v);
     ctx.all_styles_mut(|s| {
         s.spacing.item_spacing = vec2(8.0, 8.0);
         s.spacing.button_padding = vec2(12.0, 6.0);
         s.spacing.slider_width = 260.0;
         s.spacing.interact_size.y = 28.0;
-        s.text_styles.insert(egui::TextStyle::Body, FontId::proportional(14.5));
-        s.text_styles.insert(egui::TextStyle::Button, FontId::proportional(14.0));
-        s.text_styles.insert(egui::TextStyle::Small, FontId::proportional(12.0));
-        s.text_styles.insert(egui::TextStyle::Heading, FontId::new(22.0, FontFamily::Name("bold".into())));
+        s.text_styles
+            .insert(egui::TextStyle::Body, FontId::proportional(14.5));
+        s.text_styles
+            .insert(egui::TextStyle::Button, FontId::proportional(14.0));
+        s.text_styles
+            .insert(egui::TextStyle::Small, FontId::proportional(12.0));
+        s.text_styles.insert(
+            egui::TextStyle::Heading,
+            FontId::new(22.0, FontFamily::Name("bold".into())),
+        );
     });
 }
 
@@ -241,7 +283,7 @@ pub(crate) fn bold(size: f32) -> FontId {
 pub(crate) fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     let r = Frame::new()
         .fill(glass(13))
-        .stroke(Stroke::new(1.0_f32,glass(28)))
+        .stroke(Stroke::new(1.0_f32, glass(28)))
         .corner_radius(CornerRadius::same(18))
         .inner_margin(Margin::same(16))
         .shadow(Shadow {
@@ -291,18 +333,30 @@ pub(crate) fn glow(p: &egui::Painter, c: Pos2, r: f32, col: Color32) {
 
 pub(crate) fn chip(ui: &mut Ui, selected: bool, text: &str) -> egui::Response {
     let font = FontId::proportional(13.5);
-    let galley = ui.painter().layout_no_wrap(trd(text).into_owned(), font, TEXT);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(trd(text).into_owned(), font, TEXT);
     let size = vec2(galley.size().x + 26.0, 30.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     let p = ui.painter();
     let cr = CornerRadius::same(15);
     if selected {
         p.rect_filled(rect, cr, Color32::from_rgba_unmultiplied(124, 92, 255, 150));
-        p.rect_stroke(rect, cr, Stroke::new(1.0_f32,glass(90)), StrokeKind::Inside);
+        p.rect_stroke(
+            rect,
+            cr,
+            Stroke::new(1.0_f32, glass(90)),
+            StrokeKind::Inside,
+        );
     } else {
         let a = if resp.hovered() { 30 } else { 14 };
         p.rect_filled(rect, cr, glass(a));
-        p.rect_stroke(rect, cr, Stroke::new(1.0_f32,glass(26)), StrokeKind::Inside);
+        p.rect_stroke(
+            rect,
+            cr,
+            Stroke::new(1.0_f32, glass(26)),
+            StrokeKind::Inside,
+        );
     }
     p.galley(rect.center() - galley.size() / 2.0, galley, TEXT);
     resp.on_hover_cursor(CursorIcon::PointingHand)
@@ -321,17 +375,29 @@ pub(crate) fn label_dim(ui: &mut Ui, t: &str) {
 
 pub(crate) fn section(ui: &mut Ui, t: &str) {
     ui.add_space(4.0);
-    ui.label(RichText::new(trd(t).to_uppercase()).color(DIM).size(11.5).font(bold(11.5)));
+    ui.label(
+        RichText::new(trd(t).to_uppercase())
+            .color(DIM)
+            .size(11.5)
+            .font(bold(11.5)),
+    );
 }
 
 fn slider(ui: &mut Ui, label: &str, v: &mut f32) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
-        ui.add_sized([110.0, 24.0], egui::Label::new(RichText::new(tr(label)).color(DIM)));
+        ui.add_sized(
+            [110.0, 24.0],
+            egui::Label::new(RichText::new(tr(label)).color(DIM)),
+        );
         changed = ui
             .add(egui::Slider::new(v, 0.0..=1.0).show_value(false))
             .changed();
-        ui.label(RichText::new(format!("{:.0} %", *v * 100.0)).color(DIM).size(12.5));
+        ui.label(
+            RichText::new(format!("{:.0} %", *v * 100.0))
+                .color(DIM)
+                .size(12.5),
+        );
     });
     changed
 }
@@ -345,7 +411,12 @@ pub(crate) fn toggle(ui: &mut Ui, on: &mut bool, label: &str) -> bool {
     let p = ui.painter();
     let bg = Color32::from_rgba_unmultiplied(124, 92, 255, (40.0 + 160.0 * t) as u8);
     p.rect_filled(rect, CornerRadius::same(11), bg);
-    p.rect_stroke(rect, CornerRadius::same(11), Stroke::new(1.0_f32,glass(50)), StrokeKind::Inside);
+    p.rect_stroke(
+        rect,
+        CornerRadius::same(11),
+        Stroke::new(1.0_f32, glass(50)),
+        StrokeKind::Inside,
+    );
     let x = egui::lerp(rect.left() + 11.0..=rect.right() - 11.0, t);
     p.circle_filled(pos2(x, rect.center().y), 8.0, TEXT);
     ui.label(trd(label));
@@ -391,11 +462,18 @@ fn average(colors: &[Color]) -> Color32 {
 fn colors_editor(ui: &mut Ui, colors: &mut Vec<Color>, min: u8, max: u8) -> bool {
     let mut changed = false;
     while colors.len() < min as usize {
-        colors.push(Color::from_hsv(colors.len() as f32 * 110.0 + 330.0, 0.85, 1.0));
+        colors.push(Color::from_hsv(
+            colors.len() as f32 * 110.0 + 330.0,
+            0.85,
+            1.0,
+        ));
         changed = true;
     }
     ui.horizontal_wrapped(|ui| {
-        ui.add_sized([110.0, 24.0], egui::Label::new(RichText::new(tr("Couleurs")).color(DIM)));
+        ui.add_sized(
+            [110.0, 24.0],
+            egui::Label::new(RichText::new(tr("Couleurs")).color(DIM)),
+        );
         let mut remove = None;
         for (i, c) in colors.iter_mut().take(max as usize).enumerate() {
             let mut rgb = [c.r, c.g, c.b];
@@ -417,7 +495,12 @@ fn colors_editor(ui: &mut Ui, colors: &mut Vec<Color>, min: u8, max: u8) -> bool
         if colors.len() > max as usize {
             colors.truncate(max as usize);
         }
-        if colors.len() < max as usize && ui.button("＋").on_hover_text(tr("Ajouter une couleur")).clicked() {
+        if colors.len() < max as usize
+            && ui
+                .button("＋")
+                .on_hover_text(tr("Ajouter une couleur"))
+                .clicked()
+        {
             let h = colors.len() as f32 * 67.0 + 200.0;
             colors.push(Color::from_hsv(h, 0.9, 1.0));
             changed = true;
@@ -432,7 +515,10 @@ fn colors_editor(ui: &mut Ui, colors: &mut Vec<Color>, min: u8, max: u8) -> bool
 fn direction_combo(ui: &mut Ui, d: &mut Direction, allowed: &[Direction]) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
-        ui.add_sized([110.0, 24.0], egui::Label::new(RichText::new(tr("Direction")).color(DIM)));
+        ui.add_sized(
+            [110.0, 24.0],
+            egui::Label::new(RichText::new(tr("Direction")).color(DIM)),
+        );
         egui::ComboBox::from_id_salt("dir")
             .selected_text(d.label())
             .width(240.0)
@@ -533,7 +619,10 @@ fn hardware_editor(ui: &mut Ui, info: &DeviceInfo, mode: &mut String, p: &mut Hw
         changed |= colors_editor(ui, &mut p.colors, m.colors.0, m.colors.1);
     }
     ui.add_space(4.0);
-    label_dim(ui, "Les effets intégrés continuent sans rJb, même PC éteint selon l'appareil.");
+    label_dim(
+        ui,
+        "Les effets intégrés continuent sans rJb, même PC éteint selon l'appareil.",
+    );
     changed
 }
 
@@ -552,14 +641,21 @@ fn preview(ui: &mut Ui, info: &DeviceInfo, colors: &[Color]) -> Option<(usize, u
             Some((gw, gh)) => (width / gw as f32 * gh as f32, true),
             None => (34.0, false),
         };
-        let (rect, resp) = ui.allocate_exact_size(vec2(width, h.min(300.0)), Sense::click_and_drag());
+        let (rect, resp) =
+            ui.allocate_exact_size(vec2(width, h.min(300.0)), Sense::click_and_drag());
         let p = ui.painter_at(rect.expand(12.0));
         let pos_of = |l: &Led| -> Pos2 {
             if keyboard {
-                pos2(rect.left() + l.x * rect.width(), rect.top() + l.y * rect.height())
+                pos2(
+                    rect.left() + l.x * rect.width(),
+                    rect.top() + l.y * rect.height(),
+                )
             } else {
                 let pad = 16.0;
-                pos2(rect.left() + pad + l.x * (rect.width() - 2.0 * pad), rect.center().y)
+                pos2(
+                    rect.left() + pad + l.x * (rect.width() - 2.0 * pad),
+                    rect.center().y,
+                )
             }
         };
         let unit = match zone.grid {
@@ -576,16 +672,29 @@ fn preview(ui: &mut Ui, info: &DeviceInfo, colors: &[Color]) -> Option<(usize, u
                 if lum > 8 {
                     glow(&p, center, unit * 0.9, col.gamma_multiply(0.35));
                 }
-                p.rect_filled(r, CornerRadius::same(5), Color32::from_rgba_unmultiplied(10, 12, 20, 160));
-                p.rect_filled(r.shrink(1.5), CornerRadius::same(4), col.gamma_multiply(0.85));
-                p.rect_stroke(r, CornerRadius::same(5), Stroke::new(1.0_f32,glass(30)), StrokeKind::Inside);
+                p.rect_filled(
+                    r,
+                    CornerRadius::same(5),
+                    Color32::from_rgba_unmultiplied(10, 12, 20, 160),
+                );
+                p.rect_filled(
+                    r.shrink(1.5),
+                    CornerRadius::same(4),
+                    col.gamma_multiply(0.85),
+                );
+                p.rect_stroke(
+                    r,
+                    CornerRadius::same(5),
+                    Stroke::new(1.0_f32, glass(30)),
+                    StrokeKind::Inside,
+                );
             } else {
                 let rad = (unit * 0.42).clamp(1.5, 11.0);
                 if lum > 8 {
                     glow(&p, center, rad * 2.6, col.gamma_multiply(0.45));
                 }
                 p.circle_filled(center, rad, col);
-                p.circle_stroke(center, rad, Stroke::new(1.0_f32,glass(40)));
+                p.circle_stroke(center, rad, Stroke::new(1.0_f32, glass(40)));
             }
         }
         if let Some(pt) = resp.interact_pointer_pos() {
@@ -595,7 +704,9 @@ fn preview(ui: &mut Ui, info: &DeviceInfo, colors: &[Color]) -> Option<(usize, u
                     .iter()
                     .enumerate()
                     .min_by(|a, b| {
-                        pos_of(a.1).distance_sq(pt).total_cmp(&pos_of(b.1).distance_sq(pt))
+                        pos_of(a.1)
+                            .distance_sq(pt)
+                            .total_cmp(&pos_of(b.1).distance_sq(pt))
                     })
                     .map(|(i, _)| i);
                 if let Some(i) = best {
@@ -604,11 +715,11 @@ fn preview(ui: &mut Ui, info: &DeviceInfo, colors: &[Color]) -> Option<(usize, u
             }
         }
         if let Some(pt) = resp.hover_pos() {
-            if let Some(l) = zone
-                .leds
-                .iter()
-                .min_by(|a, b| pos_of(a).distance_sq(pt).total_cmp(&pos_of(b).distance_sq(pt)))
-            {
+            if let Some(l) = zone.leds.iter().min_by(|a, b| {
+                pos_of(a)
+                    .distance_sq(pt)
+                    .total_cmp(&pos_of(b).distance_sq(pt))
+            }) {
                 if pos_of(l).distance(pt) < unit {
                     resp.on_hover_text(trd(&l.name));
                 }
@@ -661,25 +772,37 @@ impl eframe::App for App {
                 ui.add_space(10.0);
                 ui.horizontal_top(|ui| {
                     let h = ui.available_height();
-                    ui.allocate_ui_with_layout(vec2(272.0, h), Layout::top_down(Align::Min), |ui| {
-                        self.sidebar(ui, &devices);
-                    });
+                    ui.allocate_ui_with_layout(
+                        vec2(272.0, h),
+                        Layout::top_down(Align::Min),
+                        |ui| {
+                            self.sidebar(ui, &devices);
+                        },
+                    );
                     ui.add_space(6.0);
-                    ui.allocate_ui_with_layout(ui.available_size(), Layout::top_down(Align::Min), |ui| {
-                        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                            match self.sel.clone() {
-                                Sel::Settings => self.settings(ui, &mut reload),
-                                Sel::Help => self.help(ui),
-                                Sel::All => self.all_page(ui, &devices, &mut changed),
-                                Sel::Device(id) => match devices.iter().find(|d| d.info.id == id) {
-                                    Some(d) => animated |= self.device_page(ui, d, &mut changed),
-                                    None => {
-                                        self.sel = Sel::All;
+                    ui.allocate_ui_with_layout(
+                        ui.available_size(),
+                        Layout::top_down(Align::Min),
+                        |ui| {
+                            egui::ScrollArea::vertical()
+                                .auto_shrink([false, false])
+                                .show(ui, |ui| match self.sel.clone() {
+                                    Sel::Settings => self.settings(ui, &mut reload),
+                                    Sel::Help => self.help(ui),
+                                    Sel::All => self.all_page(ui, &devices, &mut changed),
+                                    Sel::Device(id) => {
+                                        match devices.iter().find(|d| d.info.id == id) {
+                                            Some(d) => {
+                                                animated |= self.device_page(ui, d, &mut changed)
+                                            }
+                                            None => {
+                                                self.sel = Sel::All;
+                                            }
+                                        }
                                     }
-                                },
-                            }
-                        });
-                    });
+                                });
+                        },
+                    );
                 });
             });
 
@@ -712,15 +835,39 @@ impl App {
         let r = ui.ctx().content_rect();
         let p = ui.ctx().layer_painter(egui::LayerId::background());
         if self.glass {
-            p.rect_filled(r, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(10, 11, 20, 150));
+            p.rect_filled(
+                r,
+                CornerRadius::ZERO,
+                Color32::from_rgba_unmultiplied(10, 11, 20, 150),
+            );
         } else {
             p.rect_filled(r, CornerRadius::ZERO, Color32::from_rgb(13, 15, 26));
         }
         // reflets RGB « liquides »
-        glow(&p, pos2(r.left() + r.width() * 0.08, r.top() + r.height() * 0.1), r.width() * 0.32, Color32::from_rgba_unmultiplied(255, 46, 99, 38));
-        glow(&p, pos2(r.right() - r.width() * 0.05, r.top() + r.height() * 0.25), r.width() * 0.36, Color32::from_rgba_unmultiplied(0, 170, 255, 34));
-        glow(&p, pos2(r.left() + r.width() * 0.45, r.bottom() + r.height() * 0.05), r.width() * 0.38, Color32::from_rgba_unmultiplied(40, 230, 140, 26));
-        glow(&p, pos2(r.center().x, r.top() + r.height() * 0.45), r.width() * 0.25, Color32::from_rgba_unmultiplied(124, 92, 255, 22));
+        glow(
+            &p,
+            pos2(r.left() + r.width() * 0.08, r.top() + r.height() * 0.1),
+            r.width() * 0.32,
+            Color32::from_rgba_unmultiplied(255, 46, 99, 38),
+        );
+        glow(
+            &p,
+            pos2(r.right() - r.width() * 0.05, r.top() + r.height() * 0.25),
+            r.width() * 0.36,
+            Color32::from_rgba_unmultiplied(0, 170, 255, 34),
+        );
+        glow(
+            &p,
+            pos2(r.left() + r.width() * 0.45, r.bottom() + r.height() * 0.05),
+            r.width() * 0.38,
+            Color32::from_rgba_unmultiplied(40, 230, 140, 26),
+        );
+        glow(
+            &p,
+            pos2(r.center().x, r.top() + r.height() * 0.45),
+            r.width() * 0.25,
+            Color32::from_rgba_unmultiplied(124, 92, 255, 22),
+        );
     }
 
     fn top_bar(&mut self, ui: &mut Ui, reload: &mut bool) {
@@ -745,7 +892,17 @@ impl App {
                 }
                 let mut cfg = self.shared.config.lock().unwrap();
                 let mut off = cfg.all_off;
-                if chip(ui, off, if off { "⏻  Éclairage coupé" } else { "⏻  Tout éteindre" }).clicked() {
+                if chip(
+                    ui,
+                    off,
+                    if off {
+                        "⏻  Éclairage coupé"
+                    } else {
+                        "⏻  Tout éteindre"
+                    },
+                )
+                .clicked()
+                {
                     off = !off;
                     cfg.all_off = off;
                     *reload = true;
@@ -785,28 +942,45 @@ impl App {
             ui.set_min_height(ui.available_height() - 34.0);
             ui.set_width(240.0);
             section(ui, "Appareils");
-            if self.side_item(ui, self.sel == Sel::All, "✦", "Tous les appareils", "Synchroniser", Color32::TRANSPARENT) {
+            if self.side_item(
+                ui,
+                self.sel == Sel::All,
+                "✦",
+                "Tous les appareils",
+                "Synchroniser",
+                Color32::TRANSPARENT,
+            ) {
                 self.sel = Sel::All;
             }
             ui.add_space(2.0);
-            egui::ScrollArea::vertical().id_salt("devs").max_height(ui.available_height() - 80.0).show(ui, |ui| {
-                for d in devices {
-                    let sel = self.sel == Sel::Device(d.info.id.clone());
-                    let sub = if d.error.is_some() {
-                        "⚠ erreur de communication".to_string()
-                    } else {
-                        format!("{} · {}", d.info.vendor, d.info.kind.label())
-                    };
-                    if self.side_item(ui, sel, kind_glyph(d.info.kind), &d.info.name, &sub, average(&d.colors)) {
-                        self.sel = Sel::Device(d.info.id.clone());
-                        self.zone_sel = None;
+            egui::ScrollArea::vertical()
+                .id_salt("devs")
+                .max_height(ui.available_height() - 80.0)
+                .show(ui, |ui| {
+                    for d in devices {
+                        let sel = self.sel == Sel::Device(d.info.id.clone());
+                        let sub = if d.error.is_some() {
+                            "⚠ erreur de communication".to_string()
+                        } else {
+                            format!("{} · {}", d.info.vendor, d.info.kind.label())
+                        };
+                        if self.side_item(
+                            ui,
+                            sel,
+                            kind_glyph(d.info.kind),
+                            &d.info.name,
+                            &sub,
+                            average(&d.colors),
+                        ) {
+                            self.sel = Sel::Device(d.info.id.clone());
+                            self.zone_sel = None;
+                        }
                     }
-                }
-                if devices.is_empty() {
-                    ui.add_space(8.0);
-                    label_dim(ui, "Aucun appareil trouvé pour l'instant.");
-                }
-            });
+                    if devices.is_empty() {
+                        ui.add_space(8.0);
+                        label_dim(ui, "Aucun appareil trouvé pour l'instant.");
+                    }
+                });
             ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                 let scanning = self.shared.scanning.load(Ordering::Relaxed);
                 ui.horizontal(|ui| {
@@ -819,32 +993,62 @@ impl App {
                 });
                 let notices = self.shared.notices.lock().unwrap().clone();
                 for n in notices.iter().rev() {
-                    if n == crate::drivers::ADMIN_NOTICE && ui.button(tr("🛡  Redémarrer en administrateur")).clicked() {
+                    if n == crate::drivers::ADMIN_NOTICE
+                        && ui.button(tr("🛡  Redémarrer en administrateur")).clicked()
+                    {
                         crate::relaunch_elevated();
                     }
-                    if n.contains("PawnIO") && ui.button(tr("⬇  Installer PawnIO")).on_hover_text(tr("Pilote signé requis pour la RAM et la carte mère")).clicked() {
+                    if n.contains("PawnIO")
+                        && ui
+                            .button(tr("⬇  Installer PawnIO"))
+                            .on_hover_text(tr("Pilote signé requis pour la RAM et la carte mère"))
+                            .clicked()
+                    {
                         install_pawnio();
                     }
                     match n.strip_prefix(crate::drivers::INFO_PREFIX) {
                         Some(info) => ui.label(RichText::new(trd(info)).weak().size(12.0)),
-                        None => ui.label(RichText::new(format!("⚠ {}", trd(n))).color(Color32::from_rgb(255, 196, 90)).size(12.0)),
+                        None => ui.label(
+                            RichText::new(format!("⚠ {}", trd(n)))
+                                .color(Color32::from_rgb(255, 196, 90))
+                                .size(12.0),
+                        ),
                     };
                 }
             });
         });
     }
 
-    fn side_item(&self, ui: &mut Ui, selected: bool, glyph: &str, title: &str, sub: &str, dot: Color32) -> bool {
+    fn side_item(
+        &self,
+        ui: &mut Ui,
+        selected: bool,
+        glyph: &str,
+        title: &str,
+        sub: &str,
+        dot: Color32,
+    ) -> bool {
         let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 50.0), Sense::click());
         let p = ui.painter();
         let cr = CornerRadius::same(12);
         if selected {
             p.rect_filled(rect, cr, Color32::from_rgba_unmultiplied(124, 92, 255, 70));
-            p.rect_stroke(rect, cr, Stroke::new(1.0_f32,Color32::from_rgba_unmultiplied(170, 150, 255, 110)), StrokeKind::Inside);
+            p.rect_stroke(
+                rect,
+                cr,
+                Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(170, 150, 255, 110)),
+                StrokeKind::Inside,
+            );
         } else if resp.hovered() {
             p.rect_filled(rect, cr, glass(16));
         }
-        p.text(pos2(rect.left() + 22.0, rect.center().y), Align2::CENTER_CENTER, glyph, FontId::proportional(18.0), TEXT);
+        p.text(
+            pos2(rect.left() + 22.0, rect.center().y),
+            Align2::CENTER_CENTER,
+            glyph,
+            FontId::proportional(18.0),
+            TEXT,
+        );
         let tw = rect.width() - 74.0;
         let title_g = p.layout_job(one_line(&trd(title), FontId::proportional(14.0), TEXT, tw));
         let sub_g = p.layout_job(one_line(&trd(sub), FontId::proportional(11.5), DIM, tw));
@@ -877,11 +1081,21 @@ impl App {
                 ui.label(RichText::new(kind_glyph(info.kind)).size(26.0));
                 ui.vertical(|ui| {
                     ui.label(RichText::new(trd(&info.name)).font(bold(20.0)));
-                    label_dim(ui, &format!("{} · {} · {} LED", info.vendor, info.kind.label(), info.led_count()));
+                    label_dim(
+                        ui,
+                        &format!(
+                            "{} · {} · {} LED",
+                            info.vendor,
+                            info.kind.label(),
+                            info.led_count()
+                        ),
+                    );
                 });
             });
             if let Some(e) = &d.error {
-                ui.label(RichText::new(format!("⚠ {}", trd(e))).color(Color32::from_rgb(255, 120, 120)));
+                ui.label(
+                    RichText::new(format!("⚠ {}", trd(e))).color(Color32::from_rgb(255, 120, 120)),
+                );
             }
             ui.add_space(8.0);
             if let Some((z, i)) = preview(ui, info, &d.colors) {
@@ -952,10 +1166,22 @@ impl App {
                         }
                         if let Some((min, max)) = z.resizable {
                             ui.horizontal(|ui| {
-                                ui.add_sized([110.0, 24.0], egui::Label::new(RichText::new(format!("LED · {}", trd(&z.name))).color(DIM)));
+                                ui.add_sized(
+                                    [110.0, 24.0],
+                                    egui::Label::new(
+                                        RichText::new(format!("LED · {}", trd(&z.name))).color(DIM),
+                                    ),
+                                );
                                 let mut n = z.leds.len() as u16;
-                                if ui.add(egui::DragValue::new(&mut n).range(min..=max)).changed() {
-                                    self.shared.send(Cmd::Resize { id: info.id.clone(), zone: i, leds: n });
+                                if ui
+                                    .add(egui::DragValue::new(&mut n).range(min..=max))
+                                    .changed()
+                                {
+                                    self.shared.send(Cmd::Resize {
+                                        id: info.id.clone(),
+                                        zone: i,
+                                        leds: n,
+                                    });
                                 }
                             });
                         }
@@ -1014,7 +1240,10 @@ impl App {
         card(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.label(RichText::new(tr("Tous les appareils")).font(bold(20.0)));
-            label_dim(ui, "Un même effet, synchronisé sur l'ensemble de vos appareils.");
+            label_dim(
+                ui,
+                "Un même effet, synchronisé sur l'ensemble de vos appareils.",
+            );
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
                 for d in devices {
@@ -1022,10 +1251,24 @@ impl App {
                     let p = ui.painter();
                     p.rect_filled(r, CornerRadius::same(10), glass(12));
                     let c = average(&d.colors);
-                    glow(p, pos2(r.left() + 16.0, r.center().y), 12.0, c.gamma_multiply(0.6));
+                    glow(
+                        p,
+                        pos2(r.left() + 16.0, r.center().y),
+                        12.0,
+                        c.gamma_multiply(0.6),
+                    );
                     p.circle_filled(pos2(r.left() + 16.0, r.center().y), 5.0, c);
-                    let g = p.layout_job(one_line(&trd(&d.info.name), FontId::proportional(13.0), TEXT, r.width() - 40.0));
-                    p.galley(pos2(r.left() + 30.0, r.center().y - g.size().y / 2.0), g, TEXT);
+                    let g = p.layout_job(one_line(
+                        &trd(&d.info.name),
+                        FontId::proportional(13.0),
+                        TEXT,
+                        r.width() - 40.0,
+                    ));
+                    p.galley(
+                        pos2(r.left() + 30.0, r.center().y - g.size().y / 2.0),
+                        g,
+                        TEXT,
+                    );
                 }
             });
         });
@@ -1035,7 +1278,12 @@ impl App {
             effect_editor(ui, &mut self.sync_spec);
             ui.add_space(10.0);
             if ui
-                .add(egui::Button::new(RichText::new(tr("✦  Appliquer à tous les appareils")).font(bold(14.0))).fill(Color32::from_rgba_unmultiplied(124, 92, 255, 170)))
+                .add(
+                    egui::Button::new(
+                        RichText::new(tr("✦  Appliquer à tous les appareils")).font(bold(14.0)),
+                    )
+                    .fill(Color32::from_rgba_unmultiplied(124, 92, 255, 170)),
+                )
                 .clicked()
             {
                 let mut cfg = self.shared.config.lock().unwrap();
@@ -1050,7 +1298,10 @@ impl App {
                     changed.push(d.info.id.clone());
                 }
             }
-            label_dim(ui, "Les appareils sans mode direct reçoivent l'effet intégré le plus proche.");
+            label_dim(
+                ui,
+                "Les appareils sans mode direct reçoivent l'effet intégré le plus proche.",
+            );
         });
     }
 
@@ -1068,22 +1319,40 @@ impl App {
                 let nom = |i: usize| -> String {
                     // les écritures chinoise et japonaise ne s'affichent qu'avec leur police
                     match i {
-                        6 | 7 if !cjk_loaded(i) => tr(if i == 6 { "Chinois simplifié" } else { "Japonais" }).to_string(),
+                        6 | 7 if !cjk_loaded(i) => tr(if i == 6 {
+                            "Chinois simplifié"
+                        } else {
+                            "Japonais"
+                        })
+                        .to_string(),
                         _ => crate::langue::NOMS[i].to_string(),
                     }
                 };
-                let actuel = if cfg.language.is_empty() { tr("Automatique (langue de Windows)").to_string() } else { nom(crate::langue::actuelle()) };
+                let actuel = if cfg.language.is_empty() {
+                    tr("Automatique (langue de Windows)").to_string()
+                } else {
+                    nom(crate::langue::actuelle())
+                };
                 let mut choix: Option<String> = None;
-                egui::ComboBox::from_id_salt("langue").selected_text(actuel).width(240.0).show_ui(ui, |ui| {
-                    if ui.selectable_label(cfg.language.is_empty(), tr("Automatique (langue de Windows)")).clicked() {
-                        choix = Some(String::new());
-                    }
-                    for (i, c) in crate::langue::CODES.iter().enumerate() {
-                        if ui.selectable_label(cfg.language == *c, nom(i)).clicked() {
-                            choix = Some(c.to_string());
+                egui::ComboBox::from_id_salt("langue")
+                    .selected_text(actuel)
+                    .width(240.0)
+                    .show_ui(ui, |ui| {
+                        if ui
+                            .selectable_label(
+                                cfg.language.is_empty(),
+                                tr("Automatique (langue de Windows)"),
+                            )
+                            .clicked()
+                        {
+                            choix = Some(String::new());
                         }
-                    }
-                });
+                        for (i, c) in crate::langue::CODES.iter().enumerate() {
+                            if ui.selectable_label(cfg.language == *c, nom(i)).clicked() {
+                                choix = Some(c.to_string());
+                            }
+                        }
+                    });
                 if let Some(c) = choix {
                     if c != cfg.language {
                         crate::langue::init(&c);
@@ -1097,14 +1366,24 @@ impl App {
             });
             section(ui, "Démarrage et fermeture");
             ui.horizontal(|ui| {
-                if toggle(ui, &mut cfg.autostart, "Lancer rJb au démarrage du PC (réduit dans la zone de notification)") {
+                if toggle(
+                    ui,
+                    &mut cfg.autostart,
+                    "Lancer rJb au démarrage du PC (réduit dans la zone de notification)",
+                ) {
                     autostart = Some(cfg.autostart);
                     save = true;
                 }
             });
             ui.horizontal(|ui| {
                 ui.label(tr("Bouton fermer de la fenêtre :"));
-                if chip(ui, cfg.close_to_tray, "Réduire dans la zone de notification").clicked() {
+                if chip(
+                    ui,
+                    cfg.close_to_tray,
+                    "Réduire dans la zone de notification",
+                )
+                .clicked()
+                {
                     cfg.close_to_tray = true;
                     save = true;
                 }
@@ -1113,10 +1392,21 @@ impl App {
                     save = true;
                 }
             });
-            label_dim(ui, "Réduit, rJb garde vos effets actifs en n'utilisant presque aucune ressource.");
+            label_dim(
+                ui,
+                "Réduit, rJb garde vos effets actifs en n'utilisant presque aucune ressource.",
+            );
             section(ui, "Économie");
-            save |= toggle(ui, &mut cfg.off_on_sleep, "Éteindre l'éclairage pendant la mise en veille");
-            save |= toggle(ui, &mut cfg.off_on_shutdown, "Éteindre l'éclairage en quittant rJb / à l'arrêt du PC");
+            save |= toggle(
+                ui,
+                &mut cfg.off_on_sleep,
+                "Éteindre l'éclairage pendant la mise en veille",
+            );
+            save |= toggle(
+                ui,
+                &mut cfg.off_on_shutdown,
+                "Éteindre l'éclairage en quittant rJb / à l'arrêt du PC",
+            );
             ui.horizontal(|ui| {
                 ui.label(tr("Images par seconde des effets"));
                 for f in [15u32, 30, 60, 120] {
@@ -1126,20 +1416,33 @@ impl App {
                     }
                 }
             });
-            label_dim(ui, "30 i/s suffit pour des effets fluides ; un effet fixe ne consomme rien.");
+            label_dim(
+                ui,
+                "30 i/s suffit pour des effets fluides ; un effet fixe ne consomme rien.",
+            );
             section(ui, "Composants internes");
-            if toggle(ui, &mut cfg.internal_devices, "Piloter la RAM, la carte mère et la carte graphique") {
+            if toggle(
+                ui,
+                &mut cfg.internal_devices,
+                "Piloter la RAM, la carte mère et la carte graphique",
+            ) {
                 save = true;
             }
             if cfg.internal_devices && !crate::drivers::pawnio::installed() {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(tr("⚠ PawnIO n'est pas installé.")).color(Color32::from_rgb(255, 196, 90)));
+                    ui.label(
+                        RichText::new(tr("⚠ PawnIO n'est pas installé."))
+                            .color(Color32::from_rgb(255, 196, 90)),
+                    );
                     if ui.button(tr("⬇  Installer PawnIO")).clicked() {
                         install_pawnio();
                     }
                 });
             }
-            label_dim(ui, "Utilise le pilote signé PawnIO (le même qu'OpenRGB) pour accéder au bus SMBus.");
+            label_dim(
+                ui,
+                "Utilise le pilote signé PawnIO (le même qu'OpenRGB) pour accéder au bus SMBus.",
+            );
         });
         ui.add_space(10.0);
         card(ui, |ui| {
@@ -1163,9 +1466,19 @@ impl App {
                 });
             }
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.new_profile).hint_text(tr("Nom du nouveau profil")).desired_width(220.0));
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.new_profile)
+                        .hint_text(tr("Nom du nouveau profil"))
+                        .desired_width(220.0),
+                );
                 let name = self.new_profile.trim().to_string();
-                if ui.add_enabled(!name.is_empty() && !cfg.profiles.contains_key(&name), egui::Button::new(tr("＋ Créer à partir de l'actuel"))).clicked() {
+                if ui
+                    .add_enabled(
+                        !name.is_empty() && !cfg.profiles.contains_key(&name),
+                        egui::Button::new(tr("＋ Créer à partir de l'actuel")),
+                    )
+                    .clicked()
+                {
                     let p = cfg.profile().clone();
                     cfg.profiles.insert(name.clone(), p);
                     cfg.active_profile = name;
@@ -1183,7 +1496,13 @@ impl App {
                 if ui.button(tr("⬆  Exporter…")).clicked() {
                     if let Some(p) = crate::sys::pick_json(true, "rJb-configuration.json") {
                         self.status = Some(match cfg.export_to(&p) {
-                            Ok(()) => (true, trf("Configuration exportée dans {chemin}", &[("chemin", &p.display().to_string())])),
+                            Ok(()) => (
+                                true,
+                                trf(
+                                    "Configuration exportée dans {chemin}",
+                                    &[("chemin", &p.display().to_string())],
+                                ),
+                            ),
                             Err(e) => (false, e),
                         });
                     }
@@ -1206,7 +1525,11 @@ impl App {
                     if logging {
                         let _ = std::fs::create_dir_all(p.parent().unwrap_or(&p));
                         let _ = std::fs::write(&p, b"");
-                        self.status = Some((true, tr("Journal activé : il sera rempli au prochain lancement de rJb.").into()));
+                        self.status = Some((
+                            true,
+                            tr("Journal activé : il sera rempli au prochain lancement de rJb.")
+                                .into(),
+                        ));
                     } else {
                         let _ = std::fs::remove_file(&p);
                         self.status = None;
@@ -1220,7 +1543,11 @@ impl App {
                 }
             });
             if let Some((ok, msg)) = &self.status {
-                let col = if *ok { GREEN } else { Color32::from_rgb(255, 120, 120) };
+                let col = if *ok {
+                    GREEN
+                } else {
+                    Color32::from_rgb(255, 120, 120)
+                };
                 ui.label(RichText::new(trd(msg)).color(col).size(12.5));
             }
         });
@@ -1245,10 +1572,19 @@ impl App {
         card(ui, |ui| {
             ui.set_width(ui.available_width());
             section(ui, "À propos");
-            ui.label(trf("rJb {version} — logiciel libre (GPL-2.0-or-later), créé par jeremdevgit", &[("version", env!("CARGO_PKG_VERSION"))]));
+            ui.label(trf(
+                "rJb {version} — logiciel libre (GPL-2.0-or-later), créé par jeremdevgit",
+                &[("version", env!("CARGO_PKG_VERSION"))],
+            ));
             label_dim(ui, "Protocoles des appareils issus du travail de la communauté OpenRGB (GPL-2.0-or-later).");
             label_dim(ui, "Modules du pilote PawnIO inclus : licence LGPL-2.1, sources sur github.com/namazso/PawnIO.Modules.");
-            label_dim(ui, &format!("Configuration : {}", crate::config::Config::path().display()));
+            label_dim(
+                ui,
+                &format!(
+                    "Configuration : {}",
+                    crate::config::Config::path().display()
+                ),
+            );
             ui.horizontal(|ui| {
                 ui.label(RichText::new("●").color(PINK));
                 ui.label(RichText::new("●").color(GREEN));
@@ -1301,14 +1637,29 @@ impl App {
             let warn = Color32::from_rgb(255, 196, 90);
             let line = |ui: &mut Ui, ok: bool, text: &str| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(if ok { "✔" } else { "⚠" }).color(if ok { GREEN } else { warn }));
+                    ui.label(RichText::new(if ok { "✔" } else { "⚠" }).color(if ok {
+                        GREEN
+                    } else {
+                        warn
+                    }));
                     ui.label(trd(text));
                 });
             };
             if conflicts.is_empty() {
-                line(ui, true, "Aucun autre logiciel RGB détecté en cours d'exécution.");
+                line(
+                    ui,
+                    true,
+                    "Aucun autre logiciel RGB détecté en cours d'exécution.",
+                );
             } else {
-                line(ui, false, &trf("Logiciels RGB ouverts qui peuvent reprendre la main : {liste}", &[("liste", &conflicts.join(", "))]));
+                line(
+                    ui,
+                    false,
+                    &trf(
+                        "Logiciels RGB ouverts qui peuvent reprendre la main : {liste}",
+                        &[("liste", &conflicts.join(", "))],
+                    ),
+                );
             }
             line(
                 ui,
@@ -1320,12 +1671,22 @@ impl App {
                 },
             );
             let pawn = crate::drivers::pawnio::installed();
-            line(ui, pawn, if pawn { "Le pilote PawnIO est installé." } else { "Le pilote PawnIO n'est pas installé." });
+            line(
+                ui,
+                pawn,
+                if pawn {
+                    "Le pilote PawnIO est installé."
+                } else {
+                    "Le pilote PawnIO n'est pas installé."
+                },
+            );
             ui.horizontal(|ui| {
                 if ui.button(tr("⟳  Revérifier")).clicked() {
                     self.conflicts = None;
                 }
-                if !crate::is_elevated() && ui.button(tr("🛡  Redémarrer en administrateur")).clicked() {
+                if !crate::is_elevated()
+                    && ui.button(tr("🛡  Redémarrer en administrateur")).clicked()
+                {
                     crate::relaunch_elevated();
                 }
                 if !pawn && ui.button(tr("⬇  Installer PawnIO")).clicked() {
@@ -1487,9 +1848,29 @@ fn fill_zones(zones: &mut Vec<EffectSpec>, info: &DeviceInfo) {
 
 /// Logiciels de l'auteur (jeremdevgit) : nom, description, page de téléchargement.
 const MES_LOGICIELS: &[(&str, &str, &str)] = &[
-    ("Boîte à outils", "Windows et macOS · entretien, nettoyage et réglages cachés", "https://github.com/jeremdevgit/boite-a-outils/releases/latest"),
-    ("Pomme", "Windows · lecteur Apple Music et musique locale", "https://github.com/jeremdevgit/pomme/releases/latest"),
-    ("Ludothèque", "macOS · tous vos jeux dans un seul lanceur", "https://github.com/jeremdevgit/ludotheque/releases/latest"),
-    ("Suite Libre", "navigateur · six outils sans compte", "https://jeremdevgit.github.io/suite-libre/"),
-    ("Batailles de France", "navigateur · jeu de stratégie en temps réel", "https://github.com/jeremdevgit/batailles-de-france/releases/latest"),
+    (
+        "Boîte à outils",
+        "Windows et macOS · entretien, nettoyage et réglages cachés",
+        "https://github.com/jeremdevgit/boite-a-outils/releases/latest",
+    ),
+    (
+        "Pomme",
+        "Windows · lecteur Apple Music et musique locale",
+        "https://github.com/jeremdevgit/pomme/releases/latest",
+    ),
+    (
+        "Ludothèque",
+        "macOS · tous vos jeux dans un seul lanceur",
+        "https://github.com/jeremdevgit/ludotheque/releases/latest",
+    ),
+    (
+        "Suite Libre",
+        "navigateur · six outils sans compte",
+        "https://jeremdevgit.github.io/suite-libre/",
+    ),
+    (
+        "Batailles de France",
+        "navigateur · jeu de stratégie en temps réel",
+        "https://github.com/jeremdevgit/batailles-de-france/releases/latest",
+    ),
 ];

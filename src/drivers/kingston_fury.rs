@@ -45,19 +45,149 @@ struct M {
 }
 
 const MODES: &[M] = &[
-    M { name: "Statique", code: 0x00, slow: 0, fast: 0, colors: (1, 1), dirs: false, length: None, delay: 0, background: false },
-    M { name: "Arc-en-ciel", code: 0x01, slow: 60, fast: 0, colors: (0, 0), dirs: true, length: None, delay: 0, background: false },
-    M { name: "Cycle de couleurs", code: 0x01, slow: 60, fast: 0, colors: (0, 0), dirs: true, length: None, delay: 4, background: false },
-    M { name: "Respiration", code: 0x03, slow: 10, fast: 1, colors: (1, 8), dirs: false, length: None, delay: 0, background: false },
-    M { name: "Dynamique", code: 0x04, slow: 1000, fast: 100, colors: (1, 8), dirs: false, length: None, delay: 0, background: false },
-    M { name: "Glissement", code: 0x05, slow: 255, fast: 0, colors: (1, 8), dirs: true, length: Some(4), delay: 3, background: true },
-    M { name: "Vent", code: 0x05, slow: 255, fast: 0, colors: (1, 8), dirs: true, length: Some(12), delay: 0, background: true },
-    M { name: "Comète", code: 0x06, slow: 255, fast: 0, colors: (1, 8), dirs: true, length: Some(7), delay: 0, background: false },
-    M { name: "Pluie", code: 0x06, slow: 28, fast: 8, colors: (1, 8), dirs: true, length: Some(3), delay: 0, background: false },
-    M { name: "Feu", code: 0x09, slow: 64, fast: 40, colors: (0, 0), dirs: true, length: None, delay: 0, background: false },
-    M { name: "Crépuscule", code: 0x0A, slow: 255, fast: 0, colors: (0, 0), dirs: false, length: None, delay: 0, background: false },
-    M { name: "Fury", code: 0x0B, slow: 255, fast: 0, colors: (1, 8), dirs: true, length: None, delay: 0, background: true },
-    M { name: "Prisme", code: 0x11, slow: 60, fast: 0, colors: (0, 0), dirs: false, length: None, delay: 2, background: false },
+    M {
+        name: "Statique",
+        code: 0x00,
+        slow: 0,
+        fast: 0,
+        colors: (1, 1),
+        dirs: false,
+        length: None,
+        delay: 0,
+        background: false,
+    },
+    M {
+        name: "Arc-en-ciel",
+        code: 0x01,
+        slow: 60,
+        fast: 0,
+        colors: (0, 0),
+        dirs: true,
+        length: None,
+        delay: 0,
+        background: false,
+    },
+    M {
+        name: "Cycle de couleurs",
+        code: 0x01,
+        slow: 60,
+        fast: 0,
+        colors: (0, 0),
+        dirs: true,
+        length: None,
+        delay: 4,
+        background: false,
+    },
+    M {
+        name: "Respiration",
+        code: 0x03,
+        slow: 10,
+        fast: 1,
+        colors: (1, 8),
+        dirs: false,
+        length: None,
+        delay: 0,
+        background: false,
+    },
+    M {
+        name: "Dynamique",
+        code: 0x04,
+        slow: 1000,
+        fast: 100,
+        colors: (1, 8),
+        dirs: false,
+        length: None,
+        delay: 0,
+        background: false,
+    },
+    M {
+        name: "Glissement",
+        code: 0x05,
+        slow: 255,
+        fast: 0,
+        colors: (1, 8),
+        dirs: true,
+        length: Some(4),
+        delay: 3,
+        background: true,
+    },
+    M {
+        name: "Vent",
+        code: 0x05,
+        slow: 255,
+        fast: 0,
+        colors: (1, 8),
+        dirs: true,
+        length: Some(12),
+        delay: 0,
+        background: true,
+    },
+    M {
+        name: "Comète",
+        code: 0x06,
+        slow: 255,
+        fast: 0,
+        colors: (1, 8),
+        dirs: true,
+        length: Some(7),
+        delay: 0,
+        background: false,
+    },
+    M {
+        name: "Pluie",
+        code: 0x06,
+        slow: 28,
+        fast: 8,
+        colors: (1, 8),
+        dirs: true,
+        length: Some(3),
+        delay: 0,
+        background: false,
+    },
+    M {
+        name: "Feu",
+        code: 0x09,
+        slow: 64,
+        fast: 40,
+        colors: (0, 0),
+        dirs: true,
+        length: None,
+        delay: 0,
+        background: false,
+    },
+    M {
+        name: "Crépuscule",
+        code: 0x0A,
+        slow: 255,
+        fast: 0,
+        colors: (0, 0),
+        dirs: false,
+        length: None,
+        delay: 0,
+        background: false,
+    },
+    M {
+        name: "Fury",
+        code: 0x0B,
+        slow: 255,
+        fast: 0,
+        colors: (1, 8),
+        dirs: true,
+        length: None,
+        delay: 0,
+        background: true,
+    },
+    M {
+        name: "Prisme",
+        code: 0x11,
+        slow: 60,
+        fast: 0,
+        colors: (0, 0),
+        dirs: false,
+        length: None,
+        delay: 2,
+        background: false,
+    },
 ];
 
 pub struct KingstonFury {
@@ -86,7 +216,10 @@ fn signature(bus: &Bus, addr: u8, ddr5: bool) -> bool {
         sleep(DELAY);
     }
     if ok {
-        let model = bus.read_word_data(addr, REG_MODEL).map(|w| (w >> 8) as u8).unwrap_or(0);
+        let model = bus
+            .read_word_data(addr, REG_MODEL)
+            .map(|w| (w >> 8) as u8)
+            .unwrap_or(0);
         ok = if ddr5 {
             matches!(model, 0x10 | 0x11 | 0x12 | 0x15)
         } else {
@@ -100,7 +233,10 @@ fn signature(bus: &Bus, addr: u8, ddr5: bool) -> bool {
 
 /// Modèles DDR5 reconnus directement dans le SPD (variante, modèle).
 fn ddr5_spd_ok(s: &Slot) -> bool {
-    let (variant, model) = (s.manuf.get(0x18).copied().unwrap_or(0xFF), s.manuf.get(0x19).copied().unwrap_or(0));
+    let (variant, model) = (
+        s.manuf.get(0x18).copied().unwrap_or(0xFF),
+        s.manuf.get(0x19).copied().unwrap_or(0),
+    );
     match variant {
         0x00 => matches!(model, 0x11 | 0x13 | 0x15),
         0x01 => matches!(model, 0x10 | 0x13 | 0x15),
@@ -112,7 +248,12 @@ fn ddr5_spd_ok(s: &Slot) -> bool {
 /// N'interroge que les barrettes Kingston identifiées par leur SPD.
 /// `taken` : adresses déjà attribuées à d'autres pilotes (RAM Corsair…).
 /// Retourne true si des barrettes DDR4 ont été trouvées.
-pub fn detect(bus: &Arc<Bus>, spd: &[Slot], taken: &[String], out: &mut Vec<Box<dyn Device>>) -> bool {
+pub fn detect(
+    bus: &Arc<Bus>,
+    spd: &[Slot],
+    taken: &[String],
+    out: &mut Vec<Box<dyn Device>>,
+) -> bool {
     let mut ddr4_found = false;
     if !bus.is_dram() {
         return false;
@@ -129,7 +270,10 @@ pub fn detect(bus: &Arc<Bus>, spd: &[Slot], taken: &[String], out: &mut Vec<Box<
         if addrs.is_empty() {
             continue;
         }
-        crate::log(&format!("Kingston Fury {} : {addrs:02x?}", if ddr5 { "DDR5" } else { "DDR4" }));
+        crate::log(&format!(
+            "Kingston Fury {} : {addrs:02x?}",
+            if ddr5 { "DDR5" } else { "DDR4" }
+        ));
         let per_dimm = if ddr5 { 12 } else { 10 };
         let (mut modes, _): (Vec<ModeInfo>, Vec<()>) = MODES
             .iter()
@@ -148,7 +292,9 @@ pub fn detect(bus: &Arc<Bus>, spd: &[Slot], taken: &[String], out: &mut Vec<Box<
             })
             .unzip();
         modes.push(ModeInfo::new("Éteint").off());
-        let zones = (0..addrs.len()).map(|i| Zone::linear(format!("Barrette {}", i + 1), per_dimm)).collect();
+        let zones = (0..addrs.len())
+            .map(|i| Zone::linear(format!("Barrette {}", i + 1), per_dimm))
+            .collect();
         out.push(Box::new(KingstonFury {
             info: DeviceInfo {
                 id: format!("kingston-fury:{}:{base:02x}", bus.name),
@@ -253,7 +399,10 @@ impl Device for KingstonFury {
         let dir = if p.direction == Direction::Down { 2 } else { 1 };
         self.set(REG_DIRECTION, dir)?;
         if m.colors.1 > 0 {
-            let n = p.colors.len().clamp(m.colors.0 as usize, m.colors.1 as usize);
+            let n = p
+                .colors
+                .len()
+                .clamp(m.colors.0 as usize, m.colors.1 as usize);
             let cols: Vec<Color> = (0..n).map(|i| p.color(i)).collect();
             self.mode_colors(&cols)?;
             if m.background {
@@ -267,7 +416,16 @@ impl Device for KingstonFury {
             if m.code == 0x03 {
                 // respiration : durées de chaque phase
                 let s = s as u8;
-                for (r, v) in [(0x16, s * 3), (0x17, s), (0x18, s), (0x19, s * 3), (0x1A, 1), (0x1B, 100), (0x1C, 64), (0x1D, 0)] {
+                for (r, v) in [
+                    (0x16, s * 3),
+                    (0x17, s),
+                    (0x18, s),
+                    (0x19, s * 3),
+                    (0x1A, 1),
+                    (0x1B, 100),
+                    (0x1C, 64),
+                    (0x1D, 0),
+                ] {
                     self.set(r, v)?;
                 }
                 self.set(REG_SPEED, 0)?;
@@ -290,7 +448,10 @@ impl Device for KingstonFury {
         self.begin(MODE_DIRECT)?;
         for led in 0..self.per_dimm {
             for s in 0..self.addrs.len() {
-                let c = colors.get(s * self.per_dimm + led).copied().unwrap_or(Color::BLACK);
+                let c = colors
+                    .get(s * self.per_dimm + led)
+                    .copied()
+                    .unwrap_or(Color::BLACK);
                 let r = REG_LED_COLORS + (led * 3) as u8;
                 self.write(s, r, c.r)?;
                 self.write(s, r + 2, c.b)?;

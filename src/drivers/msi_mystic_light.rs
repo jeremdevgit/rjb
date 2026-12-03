@@ -12,8 +12,22 @@ const VID_COMMON: u16 = 0x0DB0;
 const PID_COMMON: u16 = 0x0076;
 
 pub const HID: &[HidEntry] = &[
-    HidEntry { vid: VID, pids: &[], usage_page: Some(0x0001), usage: Some(0x00), interface: None, open },
-    HidEntry { vid: VID_COMMON, pids: &[PID_COMMON], usage_page: Some(0x0001), usage: Some(0x00), interface: None, open },
+    HidEntry {
+        vid: VID,
+        pids: &[],
+        usage_page: Some(0x0001),
+        usage: Some(0x00),
+        interface: None,
+        open,
+    },
+    HidEntry {
+        vid: VID_COMMON,
+        pids: &[PID_COMMON],
+        usage_page: Some(0x0001),
+        usage: Some(0x00),
+        interface: None,
+        open,
+    },
 ];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -39,61 +53,177 @@ enum Direct {
 const SET0: &[Z] = &[Z::Jrgb1, Z::Jrgb2, Z::Jrainbow1, Z::Jrainbow2, Z::Onboard];
 const SET1: &[Z] = &[Z::Jrgb1, Z::Jrainbow1, Z::Jrainbow2, Z::Jcorsair];
 const SET2: &[Z] = &[Z::Jrgb1, Z::Jrainbow1, Z::Jrainbow2, Z::Onboard];
-const SET3: &[Z] = &[Z::Jrgb1, Z::Jrainbow1, Z::Jrainbow2, Z::Jcorsair, Z::Pipe1, Z::Onboard];
+const SET3: &[Z] = &[
+    Z::Jrgb1,
+    Z::Jrainbow1,
+    Z::Jrainbow2,
+    Z::Jcorsair,
+    Z::Pipe1,
+    Z::Onboard,
+];
 const SET5: &[Z] = &[Z::Jrgb1, Z::Jrainbow1];
 const SET6: &[Z] = &[Z::Jrainbow1];
-const SET7: &[Z] = &[Z::Jrgb1, Z::Jrgb2, Z::Jrainbow1, Z::Jrainbow2, Z::Pipe1, Z::Onboard];
-const SET8: &[Z] = &[Z::Jrgb1, Z::Jrainbow1, Z::Jrainbow2, Z::Jcorsair, Z::Pipe1, Z::Pipe2];
+const SET7: &[Z] = &[
+    Z::Jrgb1,
+    Z::Jrgb2,
+    Z::Jrainbow1,
+    Z::Jrainbow2,
+    Z::Pipe1,
+    Z::Onboard,
+];
+const SET8: &[Z] = &[
+    Z::Jrgb1,
+    Z::Jrainbow1,
+    Z::Jrainbow2,
+    Z::Jcorsair,
+    Z::Pipe1,
+    Z::Pipe2,
+];
 const SET9: &[Z] = &[Z::Jrgb1, Z::Jrainbow1, Z::Jrainbow2, Z::Jcorsair, Z::Pipe1];
 const SET10: &[Z] = &[Z::Jrgb1, Z::Jrainbow1, Z::Jrainbow2, Z::Jrainbow3];
 const SET11: &[Z] = &[Z::Jrgb1, Z::Jrainbow1, Z::Jrainbow2];
-const SET12: &[Z] = &[Z::Jrgb1, Z::Jrainbow1, Z::Jrainbow2, Z::Jrainbow3, Z::Pipe1, Z::Onboard];
+const SET12: &[Z] = &[
+    Z::Jrgb1,
+    Z::Jrainbow1,
+    Z::Jrainbow2,
+    Z::Jrainbow3,
+    Z::Pipe1,
+    Z::Onboard,
+];
 const SET13: &[Z] = &[Z::Jrgb1, Z::Jrgb2, Z::Jrainbow1, Z::Jrainbow2];
 const SET14: &[Z] = &[Z::Jrainbow1, Z::Jrainbow2];
-const SET15: &[Z] = &[Z::Jrgb1, Z::Jrainbow1, Z::Jrainbow2, Z::Jrainbow3, Z::Pipe1, Z::Pipe2, Z::Onboard];
-const SET16: &[Z] = &[Z::Jrgb1, Z::Jrainbow1, Z::Jrainbow2, Z::Jrainbow3, Z::Pipe1, Z::Pipe2];
+const SET15: &[Z] = &[
+    Z::Jrgb1,
+    Z::Jrainbow1,
+    Z::Jrainbow2,
+    Z::Jrainbow3,
+    Z::Pipe1,
+    Z::Pipe2,
+    Z::Onboard,
+];
+const SET16: &[Z] = &[
+    Z::Jrgb1,
+    Z::Jrainbow1,
+    Z::Jrainbow2,
+    Z::Jrainbow3,
+    Z::Pipe1,
+    Z::Pipe2,
+];
 const SET17: &[Z] = &[Z::Jrgb1, Z::Jrgb2, Z::Jrainbow1, Z::Jrainbow2, Z::Pipe1];
 const SET18: &[Z] = &[Z::Jrgb1, Z::Jrainbow1, Z::Jrainbow2, Z::Jrainbow3, Z::Pipe1];
 const SET19: &[Z] = &[Z::Jrainbow1, Z::Jrainbow2, Z::Jrainbow3];
 const SET20: &[Z] = &[Z::Jrgb1];
-const ALL: &[Z] = &[Z::Jrgb1, Z::Jrgb2, Z::Jrainbow1, Z::Jrainbow2, Z::Jcorsair, Z::Pipe1, Z::Pipe2, Z::Onboard];
+const ALL: &[Z] = &[
+    Z::Jrgb1,
+    Z::Jrgb2,
+    Z::Jrainbow1,
+    Z::Jrainbow2,
+    Z::Jcorsair,
+    Z::Pipe1,
+    Z::Pipe2,
+    Z::Onboard,
+];
 
 use Direct::{PerLed as P, ZoneBased as ZB};
 
 /// (PID, LED carte, LED pipe 1, LED pipe 2, nb JRGB, zones, mode direct, firmware min)
 const BOARDS: &[(u16, usize, usize, usize, usize, &[Z], Direct, u8)] = &[
-    (0x7B93, 6, 1, 0, 1, SET3, ZB, 0), (0x7C34, 0, 1, 1, 1, SET8, ZB, 0), (0x7C35, 0, 1, 0, 1, SET9, ZB, 0),
-    (0x7C36, 6, 1, 0, 1, SET3, ZB, 0), (0x7C37, 6, 0, 0, 2, SET0, ZB, 0), (0x7C56, 6, 0, 0, 1, SET2, P, 6),
-    (0x7C59, 0, 8, 0, 1, SET9, Direct::Off, 0), (0x7C60, 6, 0, 0, 1, SET1, P, 0), (0x7C67, 6, 0, 0, 1, SET5, P, 0),
-    (0x7C71, 6, 6, 0, 1, SET3, P, 0), (0x7C73, 6, 4, 0, 1, SET3, P, 0), (0x7C75, 6, 0, 0, 1, SET2, P, 0),
-    (0x7C76, 6, 0, 0, 2, SET0, Direct::Off, 0), (0x7C77, 0, 0, 0, 0, SET14, P, 0), (0x7C79, 6, 0, 0, 2, SET0, P, 0),
-    (0x7C80, 6, 0, 0, 2, SET0, P, 0), (0x7C02, 6, 0, 0, 2, SET0, P, 0), (0x7C81, 6, 0, 0, 2, SET0, P, 0),
-    (0x7C82, 6, 0, 0, 1, SET5, P, 0), (0x7C83, 6, 0, 0, 1, SET5, Direct::Off, 0), (0x7C84, 6, 0, 0, 2, SET0, ZB, 0),
-    (0x7C86, 6, 0, 0, 1, SET5, Direct::Off, 0), (0x7C87, 6, 0, 0, 2, SET13, P, 0), (0x7C90, 6, 4, 0, 1, SET3, P, 0),
-    (0x7C91, 6, 0, 0, 2, SET0, P, 0), (0x7C92, 6, 0, 0, 0, SET6, P, 0), (0x7C94, 6, 0, 0, 1, SET11, P, 0),
-    (0x7C95, 6, 0, 0, 2, SET0, P, 0), (0x7C98, 6, 0, 0, 1, SET5, P, 0), (0x7D03, 0, 15, 18, 1, SET8, P, 0),
-    (0x7D06, 4, 4, 0, 1, SET3, P, 0), (0x7D07, 4, 5, 0, 2, SET7, P, 0), (0x7D08, 6, 0, 0, 2, SET0, P, 0),
-    (0x7D09, 6, 0, 0, 2, SET11, P, 0), (0x7D13, 6, 0, 0, 1, SET1, P, 0), (0x7D14, 6, 0, 0, 1, SET5, P, 0),
-    (0x7D15, 6, 0, 0, 2, SET0, P, 0), (0x7D17, 6, 0, 0, 2, SET11, P, 0), (0x7D18, 6, 0, 0, 2, SET5, P, 0),
-    (0x7D19, 6, 0, 0, 2, SET5, P, 0), (0x7D20, 6, 0, 0, 2, SET5, P, 0), (0x7D25, 6, 0, 0, 2, SET11, P, 0),
-    (0x7D27, 6, 0, 0, 2, SET1, P, 0), (0x7D28, 6, 0, 0, 1, SET1, P, 0), (0x7D29, 6, 0, 0, 0, SET6, P, 0),
-    (0x7D30, 6, 6, 0, 2, SET3, P, 0), (0x7D31, 4, 8, 0, 2, SET12, P, 0), (0x7D32, 1, 0, 0, 1, SET10, P, 0),
-    (0x7D33, 6, 0, 0, 2, SET5, P, 0), (0x7D36, 6, 0, 0, 2, SET5, P, 0), (0x7D37, 6, 0, 0, 2, SET11, P, 0),
-    (0x7D38, 0, 0, 0, 1, SET1, P, 0), (0x7D40, 0, 0, 0, 1, SET5, P, 0), (0x7D41, 6, 0, 0, 2, SET13, P, 0),
-    (0x7D42, 6, 0, 0, 2, SET11, P, 0), (0x7D43, 0, 0, 0, 2, SET11, P, 0), (0x7D46, 0, 1, 1, 0, SET11, P, 0),
-    (0x7D50, 6, 12, 0, 1, SET3, P, 0), (0x7D51, 6, 0, 0, 2, SET1, P, 0), (0x7D52, 6, 14, 0, 1, SET3, P, 0),
-    (0x7D53, 6, 0, 0, 2, SET0, P, 0), (0x7D54, 6, 0, 0, 2, SET0, P, 0), (0x7D59, 0, 0, 0, 2, SET11, P, 0),
-    (0x7D67, 0, 0, 0, 1, SET11, P, 0), (0x7D69, 9, 2, 4, 1, SET15, P, 0), (0x7D70, 0, 6, 0, 1, SET9, P, 0),
-    (0x7D73, 1, 0, 0, 0, SET6, P, 0), (0x7D74, 0, 6, 0, 1, SET18, P, 0), (0x7D75, 0, 0, 0, 2, SET13, P, 0),
-    (0x7D76, 0, 0, 0, 2, SET13, P, 0), (0x7D77, 0, 0, 0, 2, SET13, P, 0), (0x7D78, 0, 0, 0, 2, SET13, P, 0),
-    (0x7D86, 0, 18, 4, 1, SET16, P, 0), (0x7D88, 0, 0, 0, 1, SET20, P, 0), (0x7D89, 0, 6, 0, 1, SET18, P, 0),
-    (0x7D90, 0, 0, 0, 1, SET11, P, 0), (0x7D91, 1, 0, 0, 1, SET10, P, 0), (0x7D93, 6, 0, 0, 1, SET2, P, 0),
-    (0x7D96, 0, 0, 0, 2, SET13, P, 0), (0x7D97, 6, 0, 0, 2, SET11, P, 0), (0x7D98, 0, 0, 0, 1, SET11, P, 0),
-    (0x7D99, 6, 0, 0, 1, SET11, P, 0), (0x7E01, 0, 0, 0, 1, SET11, P, 0), (0x7E03, 6, 0, 0, 0, SET6, P, 0),
-    (0x7E06, 0, 0, 0, 2, SET11, P, 0), (0x7E07, 0, 0, 0, 2, SET10, P, 0), (0x7E09, 0, 0, 0, 0, SET19, P, 0),
-    (0x7E10, 0, 6, 0, 2, SET17, P, 0), (0x7E12, 0, 0, 0, 2, SET13, P, 0), (0x0076, 0, 0, 0, 2, SET13, P, 0),
-    (0x7E16, 0, 0, 0, 2, SET13, P, 0), (0x7E24, 0, 0, 0, 2, SET13, P, 0), (0x7E26, 0, 0, 0, 2, SET13, P, 0),
-    (0x7E27, 0, 0, 0, 2, SET13, P, 0), (0x7E28, 6, 0, 0, 2, ALL, ZB, 0), (0x7E30, 0, 0, 0, 2, SET13, P, 0),
+    (0x7B93, 6, 1, 0, 1, SET3, ZB, 0),
+    (0x7C34, 0, 1, 1, 1, SET8, ZB, 0),
+    (0x7C35, 0, 1, 0, 1, SET9, ZB, 0),
+    (0x7C36, 6, 1, 0, 1, SET3, ZB, 0),
+    (0x7C37, 6, 0, 0, 2, SET0, ZB, 0),
+    (0x7C56, 6, 0, 0, 1, SET2, P, 6),
+    (0x7C59, 0, 8, 0, 1, SET9, Direct::Off, 0),
+    (0x7C60, 6, 0, 0, 1, SET1, P, 0),
+    (0x7C67, 6, 0, 0, 1, SET5, P, 0),
+    (0x7C71, 6, 6, 0, 1, SET3, P, 0),
+    (0x7C73, 6, 4, 0, 1, SET3, P, 0),
+    (0x7C75, 6, 0, 0, 1, SET2, P, 0),
+    (0x7C76, 6, 0, 0, 2, SET0, Direct::Off, 0),
+    (0x7C77, 0, 0, 0, 0, SET14, P, 0),
+    (0x7C79, 6, 0, 0, 2, SET0, P, 0),
+    (0x7C80, 6, 0, 0, 2, SET0, P, 0),
+    (0x7C02, 6, 0, 0, 2, SET0, P, 0),
+    (0x7C81, 6, 0, 0, 2, SET0, P, 0),
+    (0x7C82, 6, 0, 0, 1, SET5, P, 0),
+    (0x7C83, 6, 0, 0, 1, SET5, Direct::Off, 0),
+    (0x7C84, 6, 0, 0, 2, SET0, ZB, 0),
+    (0x7C86, 6, 0, 0, 1, SET5, Direct::Off, 0),
+    (0x7C87, 6, 0, 0, 2, SET13, P, 0),
+    (0x7C90, 6, 4, 0, 1, SET3, P, 0),
+    (0x7C91, 6, 0, 0, 2, SET0, P, 0),
+    (0x7C92, 6, 0, 0, 0, SET6, P, 0),
+    (0x7C94, 6, 0, 0, 1, SET11, P, 0),
+    (0x7C95, 6, 0, 0, 2, SET0, P, 0),
+    (0x7C98, 6, 0, 0, 1, SET5, P, 0),
+    (0x7D03, 0, 15, 18, 1, SET8, P, 0),
+    (0x7D06, 4, 4, 0, 1, SET3, P, 0),
+    (0x7D07, 4, 5, 0, 2, SET7, P, 0),
+    (0x7D08, 6, 0, 0, 2, SET0, P, 0),
+    (0x7D09, 6, 0, 0, 2, SET11, P, 0),
+    (0x7D13, 6, 0, 0, 1, SET1, P, 0),
+    (0x7D14, 6, 0, 0, 1, SET5, P, 0),
+    (0x7D15, 6, 0, 0, 2, SET0, P, 0),
+    (0x7D17, 6, 0, 0, 2, SET11, P, 0),
+    (0x7D18, 6, 0, 0, 2, SET5, P, 0),
+    (0x7D19, 6, 0, 0, 2, SET5, P, 0),
+    (0x7D20, 6, 0, 0, 2, SET5, P, 0),
+    (0x7D25, 6, 0, 0, 2, SET11, P, 0),
+    (0x7D27, 6, 0, 0, 2, SET1, P, 0),
+    (0x7D28, 6, 0, 0, 1, SET1, P, 0),
+    (0x7D29, 6, 0, 0, 0, SET6, P, 0),
+    (0x7D30, 6, 6, 0, 2, SET3, P, 0),
+    (0x7D31, 4, 8, 0, 2, SET12, P, 0),
+    (0x7D32, 1, 0, 0, 1, SET10, P, 0),
+    (0x7D33, 6, 0, 0, 2, SET5, P, 0),
+    (0x7D36, 6, 0, 0, 2, SET5, P, 0),
+    (0x7D37, 6, 0, 0, 2, SET11, P, 0),
+    (0x7D38, 0, 0, 0, 1, SET1, P, 0),
+    (0x7D40, 0, 0, 0, 1, SET5, P, 0),
+    (0x7D41, 6, 0, 0, 2, SET13, P, 0),
+    (0x7D42, 6, 0, 0, 2, SET11, P, 0),
+    (0x7D43, 0, 0, 0, 2, SET11, P, 0),
+    (0x7D46, 0, 1, 1, 0, SET11, P, 0),
+    (0x7D50, 6, 12, 0, 1, SET3, P, 0),
+    (0x7D51, 6, 0, 0, 2, SET1, P, 0),
+    (0x7D52, 6, 14, 0, 1, SET3, P, 0),
+    (0x7D53, 6, 0, 0, 2, SET0, P, 0),
+    (0x7D54, 6, 0, 0, 2, SET0, P, 0),
+    (0x7D59, 0, 0, 0, 2, SET11, P, 0),
+    (0x7D67, 0, 0, 0, 1, SET11, P, 0),
+    (0x7D69, 9, 2, 4, 1, SET15, P, 0),
+    (0x7D70, 0, 6, 0, 1, SET9, P, 0),
+    (0x7D73, 1, 0, 0, 0, SET6, P, 0),
+    (0x7D74, 0, 6, 0, 1, SET18, P, 0),
+    (0x7D75, 0, 0, 0, 2, SET13, P, 0),
+    (0x7D76, 0, 0, 0, 2, SET13, P, 0),
+    (0x7D77, 0, 0, 0, 2, SET13, P, 0),
+    (0x7D78, 0, 0, 0, 2, SET13, P, 0),
+    (0x7D86, 0, 18, 4, 1, SET16, P, 0),
+    (0x7D88, 0, 0, 0, 1, SET20, P, 0),
+    (0x7D89, 0, 6, 0, 1, SET18, P, 0),
+    (0x7D90, 0, 0, 0, 1, SET11, P, 0),
+    (0x7D91, 1, 0, 0, 1, SET10, P, 0),
+    (0x7D93, 6, 0, 0, 1, SET2, P, 0),
+    (0x7D96, 0, 0, 0, 2, SET13, P, 0),
+    (0x7D97, 6, 0, 0, 2, SET11, P, 0),
+    (0x7D98, 0, 0, 0, 1, SET11, P, 0),
+    (0x7D99, 6, 0, 0, 1, SET11, P, 0),
+    (0x7E01, 0, 0, 0, 1, SET11, P, 0),
+    (0x7E03, 6, 0, 0, 0, SET6, P, 0),
+    (0x7E06, 0, 0, 0, 2, SET11, P, 0),
+    (0x7E07, 0, 0, 0, 2, SET10, P, 0),
+    (0x7E09, 0, 0, 0, 0, SET19, P, 0),
+    (0x7E10, 0, 6, 0, 2, SET17, P, 0),
+    (0x7E12, 0, 0, 0, 2, SET13, P, 0),
+    (0x0076, 0, 0, 0, 2, SET13, P, 0),
+    (0x7E16, 0, 0, 0, 2, SET13, P, 0),
+    (0x7E24, 0, 0, 0, 2, SET13, P, 0),
+    (0x7E26, 0, 0, 0, 2, SET13, P, 0),
+    (0x7E27, 0, 0, 0, 2, SET13, P, 0),
+    (0x7E28, 6, 0, 0, 2, ALL, ZB, 0),
+    (0x7E30, 0, 0, 0, 2, SET13, P, 0),
 ];
 
 /// Effets matériels : (nom, code, couleur réglable)
@@ -155,13 +285,19 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
         162 | 163 => Variant::V162,
         112 | 113 => Variant::V112,
         _ => {
-            crate::log(&format!("MSI Mystic Light {:04x} : rapport de {len} octets non pris en charge", i.product_id()));
+            crate::log(&format!(
+                "MSI Mystic Light {:04x} : rapport de {len} octets non pris en charge",
+                i.product_id()
+            ));
             return Ok(Vec::new());
         }
     };
     let mut pid = i.product_id();
     if pid == PID_COMMON {
-        if let Some(p) = i.serial_number().and_then(|s| u16::from_str_radix(s.get(..4)?, 16).ok()) {
+        if let Some(p) = i
+            .serial_number()
+            .and_then(|s| u16::from_str_radix(s.get(..4)?, 16).ok())
+        {
             pid = p;
         }
     }
@@ -192,7 +328,10 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
         .into_iter()
         .filter(|z| match variant {
             Variant::V185 => true,
-            Variant::V162 => matches!(z, Z::Jrgb1 | Z::Jrgb2 | Z::Jrainbow1 | Z::Jcorsair | Z::Onboard),
+            Variant::V162 => matches!(
+                z,
+                Z::Jrgb1 | Z::Jrgb2 | Z::Jrainbow1 | Z::Jcorsair | Z::Onboard
+            ),
             Variant::V112 => matches!(z, Z::Jrgb1 | Z::Jrainbow1 | Z::Jcorsair | Z::Onboard),
         })
         .collect();
@@ -207,12 +346,23 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
             Z::Pipe2 => Zone::linear("Tuyau 2", pipe2.max(1)),
             Z::Onboard => Zone::linear("Carte mère", onboard.max(1)),
             Z::Jrainbow1 | Z::Jrainbow2 if per_led => {
-                let n = if *z == Z::Jrainbow1 { "JRAINBOW 1" } else { "JRAINBOW 2" };
+                let n = if *z == Z::Jrainbow1 {
+                    "JRAINBOW 1"
+                } else {
+                    "JRAINBOW 2"
+                };
                 Zone::resizable(n, 20, 1, SYNC_RAINBOW as u16)
             }
-            Z::Jrainbow3 | Z::Jcorsair if per_led => {
-                Zone::resizable(if *z == Z::Jcorsair { "JCORSAIR" } else { "JRAINBOW 3" }, 20, 1, SYNC_CORSAIR as u16)
-            }
+            Z::Jrainbow3 | Z::Jcorsair if per_led => Zone::resizable(
+                if *z == Z::Jcorsair {
+                    "JCORSAIR"
+                } else {
+                    "JRAINBOW 3"
+                },
+                20,
+                1,
+                SYNC_CORSAIR as u16,
+            ),
             Z::Jrainbow1 => Zone::single("JRAINBOW 1"),
             Z::Jrainbow2 => Zone::single("JRAINBOW 2"),
             Z::Jrainbow3 => Zone::single("JRAINBOW 3"),
@@ -240,7 +390,11 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
     Ok(vec![Box::new(MysticLight {
         info: DeviceInfo {
             id: hid::stable_id("msi-ml", i),
-            name: if board.is_empty() { "MSI Mystic Light".into() } else { format!("MSI {}", pretty_name(&board)) },
+            name: if board.is_empty() {
+                "MSI Mystic Light".into()
+            } else {
+                format!("MSI {}", pretty_name(&board))
+            },
             vendor: "MSI".into(),
             kind: DeviceKind::Motherboard,
             location: hid::location(i),
@@ -330,19 +484,33 @@ impl MysticLight {
         buf
     }
 
-    fn write_zone(p: &mut [u8], o: usize, effect: u8, c1: Color, c2: Color, speed_bright: u8, custom: bool) {
+    fn write_zone(
+        p: &mut [u8],
+        o: usize,
+        effect: u8,
+        c1: Color,
+        c2: Color,
+        speed_bright: u8,
+        custom: bool,
+    ) {
         p[o] = effect;
         p[o + 1..o + 4].copy_from_slice(&[c1.r, c1.g, c1.b]);
         p[o + 4] = speed_bright;
         p[o + 5..o + 8].copy_from_slice(&[c2.r, c2.g, c2.b]);
-        p[o + 8] = if custom { p[o + 8] | 0x80 } else { p[o + 8] & !0x80 };
+        p[o + 8] = if custom {
+            p[o + 8] | 0x80
+        } else {
+            p[o + 8] & !0x80
+        };
     }
 
     fn enable_per_led(&self) -> Result<()> {
         let mut p = vec![0u8; 185];
         p[0] = 0x52;
         // blocs par défaut : effet statique, nombre de LED ARGB à 100
-        for o in [1usize, 11, 21, 64, 74, 84, 94, 104, 114, 124, 134, 144, 154, 164, 174] {
+        for o in [
+            1usize, 11, 21, 64, 74, 84, 94, 104, 114, 124, 134, 144, 154, 164, 174,
+        ] {
             p[o] = 1;
         }
         for o in [31usize, 42] {
@@ -398,7 +566,11 @@ impl Device for MysticLight {
             (MODES[mode].1, p.color(0), p.color(1))
         };
         let speed = if m.speed { p.speed_in(0, 2) as u8 } else { 0 };
-        let bright = if m.is_off { 0 } else { p.brightness_in(1, 10) as u8 };
+        let bright = if m.is_off {
+            0
+        } else {
+            p.brightness_in(1, 10) as u8
+        };
         let sb = (bright << 2) | speed;
         let custom = !(m.random && p.random) && m.colors.1 > 0;
         let mut pkt = self.read_config();
@@ -488,7 +660,15 @@ impl Device for MysticLight {
                     if z == Z::Onboard {
                         for k in 0..n {
                             if let Some(o) = self.onboard_led_offset(k) {
-                                Self::write_zone(&mut pkt, o, 1, colors[off + k], colors[off + k], 10 << 2, true);
+                                Self::write_zone(
+                                    &mut pkt,
+                                    o,
+                                    1,
+                                    colors[off + k],
+                                    colors[off + k],
+                                    10 << 2,
+                                    true,
+                                );
                             }
                         }
                     }

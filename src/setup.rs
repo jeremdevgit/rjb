@@ -7,8 +7,13 @@
 use crate::install::{self, Options};
 use crate::langue::{tr, trd, trf};
 use crate::sys;
-use crate::ui::{bold, card, chip, glass, glow, label_dim, section, toggle, ACCENT, DIM, GREEN, TEXT};
-use eframe::egui::{self, pos2, vec2, Align, Color32, CornerRadius, Frame, Layout, Margin, RichText, TextureHandle, Ui};
+use crate::ui::{
+    bold, card, chip, glass, glow, label_dim, section, toggle, ACCENT, DIM, GREEN, TEXT,
+};
+use eframe::egui::{
+    self, pos2, vec2, Align, Color32, CornerRadius, Frame, Layout, Margin, RichText, TextureHandle,
+    Ui,
+};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -22,7 +27,11 @@ static UNINSTALLED: AtomicBool = AtomicBool::new(false);
 /// sortie de l'instance élevée, ou None si l'utilisateur a refusé.
 fn elevate_self(args: &[String], wait: bool) -> Option<u32> {
     let exe = std::env::current_exe().ok()?;
-    let params: Vec<String> = args.iter().skip(1).map(|a| format!("\"{}\"", a.replace('"', ""))).collect();
+    let params: Vec<String> = args
+        .iter()
+        .skip(1)
+        .map(|a| format!("\"{}\"", a.replace('"', "")))
+        .collect();
     sys::run_elevated(&exe, &params.join(" "), wait)
 }
 
@@ -31,13 +40,22 @@ fn require_admin(args: &[String], what: &str) -> bool {
         return true;
     }
     if elevate_self(args, false).is_none() {
-        sys::message("rJb", &trf("Les droits administrateur sont nécessaires pour {action}.", &[("action", tr(what))]), true);
+        sys::message(
+            "rJb",
+            &trf(
+                "Les droits administrateur sont nécessaires pour {action}.",
+                &[("action", tr(what))],
+            ),
+            true,
+        );
     }
     false
 }
 
 pub fn run_setup(args: &[String]) {
-    let quiet = args.iter().any(|a| a == "--quiet" || a.eq_ignore_ascii_case("/S"));
+    let quiet = args
+        .iter()
+        .any(|a| a == "--quiet" || a.eq_ignore_ascii_case("/S"));
     if quiet {
         if !crate::is_elevated() {
             let code = elevate_self(args, true).unwrap_or(1);
@@ -53,7 +71,11 @@ pub fn run_setup(args: &[String]) {
             }
         }
         o.pawnio = args.iter().any(|a| a == "--pawnio") && o.pawnio;
-        std::process::exit(if install::install(&o, &|_| {}).is_ok() { 0 } else { 1 });
+        std::process::exit(if install::install(&o, &|_| {}).is_ok() {
+            0
+        } else {
+            1
+        });
     }
     if !require_admin(args, "installer rJb") {
         return;
@@ -141,7 +163,11 @@ fn window(title: &str, mode: Mode) {
             .with_resizable(true)
             .with_maximize_button(false)
             .with_transparent(true)
-            .with_icon(egui::IconData { rgba: icon, width: 64, height: 64 }),
+            .with_icon(egui::IconData {
+                rgba: icon,
+                width: 64,
+                height: 64,
+            }),
         centered: true,
         ..Default::default()
     };
@@ -167,7 +193,11 @@ fn window(title: &str, mode: Mode) {
                 existing_version: install::installed_version(),
                 pawn_installed: crate::drivers::pawnio::installed(),
                 opts,
-                task: if mode == Mode::Setup { Task::Install } else { Task::Repair },
+                task: if mode == Mode::Setup {
+                    Task::Install
+                } else {
+                    Task::Repair
+                },
                 progress: Arc::new(Mutex::new(Progress::default())),
                 launch: true,
                 logo,
@@ -184,9 +214,18 @@ fn window(title: &str, mode: Mode) {
 /// fond translucide. `main` = action principale (violet vif), sinon verre clair.
 fn button(ui: &mut Ui, text: &str, main: bool, enabled: bool) -> bool {
     let font = bold(if main { 15.5 } else { 14.5 });
-    let galley = ui.painter().layout_no_wrap(tr(text).to_string(), font, Color32::WHITE);
-    let size = vec2((galley.size().x + 48.0).max(if main { 170.0 } else { 110.0 }), 42.0);
-    let sense = if enabled { egui::Sense::click() } else { egui::Sense::hover() };
+    let galley = ui
+        .painter()
+        .layout_no_wrap(tr(text).to_string(), font, Color32::WHITE);
+    let size = vec2(
+        (galley.size().x + 48.0).max(if main { 170.0 } else { 110.0 }),
+        42.0,
+    );
+    let sense = if enabled {
+        egui::Sense::click()
+    } else {
+        egui::Sense::hover()
+    };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
     let hovered = enabled && resp.hovered();
     let pressed = enabled && resp.is_pointer_button_down_on();
@@ -203,17 +242,45 @@ fn button(ui: &mut Ui, text: &str, main: bool, enabled: bool) -> bool {
             Color32::from_rgb(138, 106, 255)
         };
         if enabled {
-            glow(p, rect.center(), rect.width() * 0.7, Color32::from_rgba_unmultiplied(124, 92, 255, if hovered { 70 } else { 45 }));
+            glow(
+                p,
+                rect.center(),
+                rect.width() * 0.7,
+                Color32::from_rgba_unmultiplied(124, 92, 255, if hovered { 70 } else { 45 }),
+            );
         }
         p.rect_filled(rect, cr, base);
-        p.rect_stroke(rect, cr, egui::Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(255, 255, 255, 90)), egui::StrokeKind::Inside);
+        p.rect_stroke(
+            rect,
+            cr,
+            egui::Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(255, 255, 255, 90)),
+            egui::StrokeKind::Inside,
+        );
     } else {
-        p.rect_filled(rect, cr, Color32::from_rgba_unmultiplied(255, 255, 255, if hovered { 46 } else { 30 }));
-        p.rect_stroke(rect, cr, egui::Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(255, 255, 255, 70)), egui::StrokeKind::Inside);
+        p.rect_filled(
+            rect,
+            cr,
+            Color32::from_rgba_unmultiplied(255, 255, 255, if hovered { 46 } else { 30 }),
+        );
+        p.rect_stroke(
+            rect,
+            cr,
+            egui::Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(255, 255, 255, 70)),
+            egui::StrokeKind::Inside,
+        );
     }
-    let col = if enabled { Color32::WHITE } else { Color32::from_gray(170) };
+    let col = if enabled {
+        Color32::WHITE
+    } else {
+        Color32::from_gray(170)
+    };
     p.galley(rect.center() - galley.size() / 2.0, galley, col);
-    resp.on_hover_cursor(if enabled { egui::CursorIcon::PointingHand } else { egui::CursorIcon::Default }).clicked()
+    resp.on_hover_cursor(if enabled {
+        egui::CursorIcon::PointingHand
+    } else {
+        egui::CursorIcon::Default
+    })
+    .clicked()
 }
 
 fn primary(ui: &mut Ui, text: &str, enabled: bool) -> bool {
@@ -232,19 +299,46 @@ fn choice(ui: &mut Ui, selected: bool, title: &str, sub: &str) -> bool {
     let cr = CornerRadius::same(14);
     if selected {
         p.rect_filled(rect, cr, Color32::from_rgba_unmultiplied(124, 92, 255, 80));
-        p.rect_stroke(rect, cr, egui::Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(170, 150, 255, 140)), egui::StrokeKind::Inside);
+        p.rect_stroke(
+            rect,
+            cr,
+            egui::Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(170, 150, 255, 140)),
+            egui::StrokeKind::Inside,
+        );
     } else {
         p.rect_filled(rect, cr, glass(if resp.hovered() { 22 } else { 12 }));
-        p.rect_stroke(rect, cr, egui::Stroke::new(1.0_f32, glass(26)), egui::StrokeKind::Inside);
+        p.rect_stroke(
+            rect,
+            cr,
+            egui::Stroke::new(1.0_f32, glass(26)),
+            egui::StrokeKind::Inside,
+        );
     }
     let c = pos2(rect.left() + 24.0, rect.center().y);
-    p.circle_stroke(c, 8.0, egui::Stroke::new(1.5_f32, if selected { TEXT } else { DIM }));
+    p.circle_stroke(
+        c,
+        8.0,
+        egui::Stroke::new(1.5_f32, if selected { TEXT } else { DIM }),
+    );
     if selected {
         p.circle_filled(c, 4.5, TEXT);
     }
-    p.text(pos2(rect.left() + 46.0, rect.top() + 11.0), egui::Align2::LEFT_TOP, tr(title), bold(16.0), TEXT);
-    p.text(pos2(rect.left() + 46.0, rect.top() + 36.0), egui::Align2::LEFT_TOP, tr(sub), egui::FontId::proportional(13.5), SOFT);
-    resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+    p.text(
+        pos2(rect.left() + 46.0, rect.top() + 11.0),
+        egui::Align2::LEFT_TOP,
+        tr(title),
+        bold(16.0),
+        TEXT,
+    );
+    p.text(
+        pos2(rect.left() + 46.0, rect.top() + 36.0),
+        egui::Align2::LEFT_TOP,
+        tr(sub),
+        egui::FontId::proportional(13.5),
+        SOFT,
+    );
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+        .clicked()
 }
 
 /// Texte secondaire, plus lisible que le gris de l'application sur le verre.
@@ -259,11 +353,30 @@ impl SetupApp {
         let r = ui.ctx().content_rect();
         let p = ui.ctx().layer_painter(egui::LayerId::background());
         // fond plus opaque que l'application : du texte à lire, pas des couleurs à montrer
-        let base = if self.glass { Color32::from_rgba_unmultiplied(10, 11, 20, 200) } else { Color32::from_rgb(13, 15, 26) };
+        let base = if self.glass {
+            Color32::from_rgba_unmultiplied(10, 11, 20, 200)
+        } else {
+            Color32::from_rgb(13, 15, 26)
+        };
         p.rect_filled(r, CornerRadius::ZERO, base);
-        glow(&p, pos2(r.left() + r.width() * 0.1, r.top() + r.height() * 0.08), r.width() * 0.45, Color32::from_rgba_unmultiplied(255, 46, 99, 40));
-        glow(&p, pos2(r.right() - r.width() * 0.05, r.top() + r.height() * 0.35), r.width() * 0.5, Color32::from_rgba_unmultiplied(0, 170, 255, 34));
-        glow(&p, pos2(r.left() + r.width() * 0.4, r.bottom() + r.height() * 0.05), r.width() * 0.5, Color32::from_rgba_unmultiplied(40, 230, 140, 28));
+        glow(
+            &p,
+            pos2(r.left() + r.width() * 0.1, r.top() + r.height() * 0.08),
+            r.width() * 0.45,
+            Color32::from_rgba_unmultiplied(255, 46, 99, 40),
+        );
+        glow(
+            &p,
+            pos2(r.right() - r.width() * 0.05, r.top() + r.height() * 0.35),
+            r.width() * 0.5,
+            Color32::from_rgba_unmultiplied(0, 170, 255, 34),
+        );
+        glow(
+            &p,
+            pos2(r.left() + r.width() * 0.4, r.bottom() + r.height() * 0.05),
+            r.width() * 0.5,
+            Color32::from_rgba_unmultiplied(40, 230, 140, 28),
+        );
     }
 
     fn header(&self, ui: &mut Ui) {
@@ -276,7 +389,13 @@ impl SetupApp {
                     (Mode::Setup, false) => "Installer rJb",
                 };
                 ui.label(RichText::new(tr(title)).font(bold(26.0)));
-                label_dim(ui, &format!("Contrôle RGB unifié · version {}", env!("CARGO_PKG_VERSION")));
+                label_dim(
+                    ui,
+                    &format!(
+                        "Contrôle RGB unifié · version {}",
+                        env!("CARGO_PKG_VERSION")
+                    ),
+                );
             });
         });
         ui.add_space(12.0);
@@ -313,20 +432,31 @@ impl SetupApp {
             ui.set_width(ui.available_width());
             section(ui, "Dossier d'installation");
             ui.horizontal(|ui| {
-                let r = ui.add(egui::TextEdit::singleline(&mut self.dir_text).desired_width(ui.available_width() - 110.0));
+                let r = ui.add(
+                    egui::TextEdit::singleline(&mut self.dir_text)
+                        .desired_width(ui.available_width() - 110.0),
+                );
                 if r.changed() {
                     self.dir_error = None;
                 }
                 if ui.button(tr("Parcourir…")).clicked() {
                     if let Some(p) = sys::pick_folder(tr("Choisissez où installer rJb")) {
-                        let p = if p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("rJb")) { p } else { p.join("rJb") };
+                        let p = if p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("rJb")) {
+                            p
+                        } else {
+                            p.join("rJb")
+                        };
                         self.dir_text = p.to_string_lossy().into_owned();
                         self.dir_error = None;
                     }
                 }
             });
             if let Some(e) = &self.dir_error {
-                ui.label(RichText::new(trd(e)).color(Color32::from_rgb(255, 120, 120)).size(12.5));
+                ui.label(
+                    RichText::new(trd(e))
+                        .color(Color32::from_rgb(255, 120, 120))
+                        .size(12.5),
+                );
             } else if !install::secure_dir(&PathBuf::from(&self.dir_text)) {
                 note(ui, "⚠ Hors de Program Files, rJb démarrera avec Windows sans droits administrateur (RAM et carte mère après un clic).");
             }
@@ -335,7 +465,10 @@ impl SetupApp {
                     Some(v) => trf("La version {v} déjà installée sera remplacée.", &[("v", v)]),
                     None => tr("La version déjà installée sera remplacée.").to_string(),
                 };
-                note(ui, &format!("{t} {}", tr("Vos profils et réglages sont conservés.")));
+                note(
+                    ui,
+                    &format!("{t} {}", tr("Vos profils et réglages sont conservés.")),
+                );
             }
         });
         ui.add_space(8.0);
@@ -354,11 +487,21 @@ impl SetupApp {
             ui.set_width(ui.available_width());
             section(ui, "Démarrage et fermeture");
             ui.horizontal(|ui| {
-                toggle(ui, &mut self.opts.autostart, "Lancer rJb au démarrage du PC");
+                toggle(
+                    ui,
+                    &mut self.opts.autostart,
+                    "Lancer rJb au démarrage du PC",
+                );
             });
             ui.horizontal(|ui| {
                 ui.label(tr("Bouton fermer :"));
-                if chip(ui, self.opts.close_to_tray, "Réduire dans la zone de notification").clicked() {
+                if chip(
+                    ui,
+                    self.opts.close_to_tray,
+                    "Réduire dans la zone de notification",
+                )
+                .clicked()
+                {
                     self.opts.close_to_tray = true;
                 }
                 if chip(ui, !self.opts.close_to_tray, "Quitter rJb").clicked() {
@@ -375,7 +518,11 @@ impl SetupApp {
                 ui.label(RichText::new(tr("✔ Le pilote PawnIO est déjà installé.")).color(GREEN));
             } else {
                 ui.horizontal(|ui| {
-                    toggle(ui, &mut self.opts.pawnio, "Installer le pilote PawnIO (recommandé, via winget)");
+                    toggle(
+                        ui,
+                        &mut self.opts.pawnio,
+                        "Installer le pilote PawnIO (recommandé, via winget)",
+                    );
                 });
                 note(ui, "Pilote signé, libre et partagé avec OpenRGB, FanControl… Sans lui, seuls les périphériques USB sont pilotés.");
             }
@@ -384,9 +531,16 @@ impl SetupApp {
 
     fn setup_actions(&mut self, ui: &mut Ui, ctx: &egui::Context) {
         ui.horizontal(|ui| {
-            label_dim(ui, "rJb est un logiciel libre (GPL-2.0-or-later) créé par jeremdevgit.");
+            label_dim(
+                ui,
+                "rJb est un logiciel libre (GPL-2.0-or-later) créé par jeremdevgit.",
+            );
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let label = if self.existing { "Mettre à jour" } else { "Installer" };
+                let label = if self.existing {
+                    "Mettre à jour"
+                } else {
+                    "Installer"
+                };
                 if primary(ui, label, true) {
                     match install::normalize_dir(&self.dir_text) {
                         Ok(d) => {
@@ -425,7 +579,11 @@ impl SetupApp {
 
     fn maintenance_actions(&mut self, ui: &mut Ui, ctx: &egui::Context) {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let label = if self.task == Task::Repair { "Réparer" } else { "Désinstaller" };
+            let label = if self.task == Task::Repair {
+                "Réparer"
+            } else {
+                "Désinstaller"
+            };
             if primary(ui, label, true) {
                 self.start(self.task, ctx);
             }
@@ -450,14 +608,26 @@ impl SetupApp {
             ui.vertical_centered(|ui| {
                 ui.add(egui::Spinner::new().size(36.0).color(ACCENT));
                 ui.add_space(12.0);
-                ui.label(RichText::new(trd(if step.is_empty() { "Préparation…" } else { &step })).size(15.0));
+                ui.label(
+                    RichText::new(trd(if step.is_empty() {
+                        "Préparation…"
+                    } else {
+                        &step
+                    }))
+                    .size(15.0),
+                );
             });
             ui.add_space(30.0);
         });
     }
 
     fn result(&self) -> Result<Vec<String>, String> {
-        self.progress.lock().unwrap().result.clone().unwrap_or(Ok(Vec::new()))
+        self.progress
+            .lock()
+            .unwrap()
+            .result
+            .clone()
+            .unwrap_or(Ok(Vec::new()))
     }
 
     fn done_page(&mut self, ui: &mut Ui, task: Task) {
@@ -486,7 +656,11 @@ impl SetupApp {
                         note(ui, "Pour l'épingler : clic droit sur rJb dans le menu Démarrer › Épingler à la barre des tâches.");
                     }
                     for n in notes {
-                        ui.label(RichText::new(format!("⚠ {}", trd(n))).color(Color32::from_rgb(255, 196, 90)).size(12.5));
+                        ui.label(
+                            RichText::new(format!("⚠ {}", trd(n)))
+                                .color(Color32::from_rgb(255, 196, 90))
+                                .size(12.5),
+                        );
                     }
                     if !uninstalling {
                         ui.add_space(6.0);
@@ -496,7 +670,11 @@ impl SetupApp {
                     }
                 }
                 Err(e) => {
-                    ui.label(RichText::new(tr("L'opération n'a pas abouti")).font(bold(20.0)).color(Color32::from_rgb(255, 120, 120)));
+                    ui.label(
+                        RichText::new(tr("L'opération n'a pas abouti"))
+                            .font(bold(20.0))
+                            .color(Color32::from_rgb(255, 120, 120)),
+                    );
                     ui.label(trd(e));
                 }
             }
@@ -515,7 +693,9 @@ impl SetupApp {
                         } else {
                             install::installed_dir().unwrap_or_default()
                         };
-                        let _ = std::process::Command::new(dir.join(install::APP_EXE)).current_dir(&dir).spawn();
+                        let _ = std::process::Command::new(dir.join(install::APP_EXE))
+                            .current_dir(&dir)
+                            .spawn();
                     }
                 }
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -545,7 +725,12 @@ impl eframe::App for SetupApp {
         // boutons toujours visibles en bas ; le contenu défile si la fenêtre
         // est plus petite que prévu (mise à l'échelle Windows élevée)
         egui::Panel::bottom("actions")
-            .frame(Frame::NONE.inner_margin(Margin { left: 22, right: 22, top: 10, bottom: 18 }))
+            .frame(Frame::NONE.inner_margin(Margin {
+                left: 22,
+                right: 22,
+                top: 10,
+                bottom: 18,
+            }))
             .show_separator_line(false)
             .show(ui, |ui| match self.page {
                 Page::Choose => match self.mode {
@@ -555,17 +740,26 @@ impl eframe::App for SetupApp {
                 Page::Working(_) => {}
                 Page::Done(t) => self.done_actions(ui, ctx, t),
             });
-        egui::CentralPanel::default().frame(Frame::NONE.inner_margin(Margin { left: 22, right: 22, top: 20, bottom: 0 })).show(ui, |ui| {
-            self.background(ui);
-            self.header(ui);
-            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| match self.page {
-                Page::Choose => match self.mode {
-                    Mode::Setup => self.setup_page(ui),
-                    Mode::Maintenance => self.maintenance_page(ui),
-                },
-                Page::Working(t) => self.working_page(ui, t),
-                Page::Done(t) => self.done_page(ui, t),
+        egui::CentralPanel::default()
+            .frame(Frame::NONE.inner_margin(Margin {
+                left: 22,
+                right: 22,
+                top: 20,
+                bottom: 0,
+            }))
+            .show(ui, |ui| {
+                self.background(ui);
+                self.header(ui);
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| match self.page {
+                        Page::Choose => match self.mode {
+                            Mode::Setup => self.setup_page(ui),
+                            Mode::Maintenance => self.maintenance_page(ui),
+                        },
+                        Page::Working(t) => self.working_page(ui, t),
+                        Page::Done(t) => self.done_page(ui, t),
+                    });
             });
-        });
     }
 }

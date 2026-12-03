@@ -23,14 +23,49 @@ const ID_COLORS: u8 = 2;
 
 /// (nom, PID, nombre de LED, ordre inversé)
 const MODELS: &[(&str, &[u16], usize, bool)] = &[
-    ("Corsair Vengeance RGB Pro DDR4", &[0x0100, 0x0101], 10, false),
-    ("Corsair Dominator Platinum RGB DDR4", &[0x0200, 0x0201], 12, true),
-    ("Corsair Vengeance RGB Pro SL DDR4", &[0x0300, 0x0301], 10, false),
+    (
+        "Corsair Vengeance RGB Pro DDR4",
+        &[0x0100, 0x0101],
+        10,
+        false,
+    ),
+    (
+        "Corsair Dominator Platinum RGB DDR4",
+        &[0x0200, 0x0201],
+        12,
+        true,
+    ),
+    (
+        "Corsair Vengeance RGB Pro SL DDR4",
+        &[0x0300, 0x0301],
+        10,
+        false,
+    ),
     ("Corsair Vengeance RGB RS DDR4", &[0x0400, 0x0401], 6, false),
-    ("Corsair Dominator Platinum RGB DDR5", &[0x0600, 0x0601], 12, true),
-    ("Corsair Dominator Titanium RGB DDR5", &[0x0800, 0x0801, 0x0810, 0x0811], 12, true),
-    ("Corsair Vengeance RGB DDR5", &[0x0700, 0x0701, 0x0900, 0x0901, 0x0910, 0x0911], 10, false),
-    ("Corsair Vengeance Shugo Series DDR5", &[0x0A00, 0x0A01, 0x0A10, 0x0A11], 10, false),
+    (
+        "Corsair Dominator Platinum RGB DDR5",
+        &[0x0600, 0x0601],
+        12,
+        true,
+    ),
+    (
+        "Corsair Dominator Titanium RGB DDR5",
+        &[0x0800, 0x0801, 0x0810, 0x0811],
+        12,
+        true,
+    ),
+    (
+        "Corsair Vengeance RGB DDR5",
+        &[0x0700, 0x0701, 0x0900, 0x0901, 0x0910, 0x0911],
+        10,
+        false,
+    ),
+    (
+        "Corsair Vengeance Shugo Series DDR5",
+        &[0x0A00, 0x0A01, 0x0A10, 0x0A11],
+        10,
+        false,
+    ),
     ("Corsair Vengeance RGB RS DDR5", &[0x0B00, 0x0B01], 6, false),
 ];
 
@@ -39,15 +74,72 @@ fn modes() -> (Vec<ModeInfo>, Vec<u8>) {
     use Direction::*;
     let list: Vec<(ModeInfo, u8)> = vec![
         (ModeInfo::new("Statique").colors(1, 1), 0x10),
-        (ModeInfo::new("Changement de couleur").speed().brightness().colors(2, 2).random(), 0x00),
-        (ModeInfo::new("Respiration").speed().brightness().colors(2, 2).random(), 0x01),
-        (ModeInfo::new("Vague arc-en-ciel").speed().dirs(&[Down, Up, Right, Left]), 0x03),
-        (ModeInfo::new("Vague de couleurs").speed().brightness().colors(2, 2).random().dirs(&[Down, Up, Right, Left]), 0x04),
-        (ModeInfo::new("Visière").speed().brightness().colors(2, 2).random().dirs(&[Down, Right]), 0x05),
-        (ModeInfo::new("Pluie").speed().brightness().colors(2, 2).random().dirs(&[Down, Up]), 0x06),
-        (ModeInfo::new("Défilement").speed().brightness().colors(1, 1), 0x07),
+        (
+            ModeInfo::new("Changement de couleur")
+                .speed()
+                .brightness()
+                .colors(2, 2)
+                .random(),
+            0x00,
+        ),
+        (
+            ModeInfo::new("Respiration")
+                .speed()
+                .brightness()
+                .colors(2, 2)
+                .random(),
+            0x01,
+        ),
+        (
+            ModeInfo::new("Vague arc-en-ciel")
+                .speed()
+                .dirs(&[Down, Up, Right, Left]),
+            0x03,
+        ),
+        (
+            ModeInfo::new("Vague de couleurs")
+                .speed()
+                .brightness()
+                .colors(2, 2)
+                .random()
+                .dirs(&[Down, Up, Right, Left]),
+            0x04,
+        ),
+        (
+            ModeInfo::new("Visière")
+                .speed()
+                .brightness()
+                .colors(2, 2)
+                .random()
+                .dirs(&[Down, Right]),
+            0x05,
+        ),
+        (
+            ModeInfo::new("Pluie")
+                .speed()
+                .brightness()
+                .colors(2, 2)
+                .random()
+                .dirs(&[Down, Up]),
+            0x06,
+        ),
+        (
+            ModeInfo::new("Défilement")
+                .speed()
+                .brightness()
+                .colors(1, 1),
+            0x07,
+        ),
         (ModeInfo::new("Arc-en-ciel").speed(), 0x08),
-        (ModeInfo::new("Séquentiel").speed().brightness().colors(1, 1).random().dirs(&[Down, Up]), 0x09),
+        (
+            ModeInfo::new("Séquentiel")
+                .speed()
+                .brightness()
+                .colors(1, 1)
+                .random()
+                .dirs(&[Down, Up]),
+            0x09,
+        ),
         (ModeInfo::new("Éteint").off(), 0x10),
     ];
     list.into_iter().unzip()
@@ -98,7 +190,10 @@ impl CorsairDram {
             .unwrap_or(("Corsair RGB DRAM", 10, false));
         let slot = (addr & 0x07) + 1;
         let (modes, codes) = modes();
-        crate::log(&format!("Corsair DRAM {:#04x} pid={pid:#06x} protocole={protocol}", addr));
+        crate::log(&format!(
+            "Corsair DRAM {:#04x} pid={pid:#06x} protocole={protocol}",
+            addr
+        ));
         Ok(CorsairDram {
             info: DeviceInfo {
                 id: format!("corsair-dram:{}:{addr:02x}", bus.name),
@@ -144,7 +239,9 @@ impl CorsairDram {
     }
 
     fn ordered(&self, colors: &[Color]) -> Vec<Color> {
-        let mut v: Vec<Color> = (0..self.leds).map(|i| colors.get(i).copied().unwrap_or(Color::BLACK)).collect();
+        let mut v: Vec<Color> = (0..self.leds)
+            .map(|i| colors.get(i).copied().unwrap_or(Color::BLACK))
+            .collect();
         if self.reverse {
             v.reverse();
         }
@@ -171,7 +268,11 @@ impl Device for CorsairDram {
             Direction::Left => 2,
             _ => 3,
         };
-        let bright = if m.brightness { p.brightness_in(0, 255) as u8 } else { 255 };
+        let bright = if m.brightness {
+            p.brightness_in(0, 255) as u8
+        } else {
+            255
+        };
         let mut e = [0u8; 20];
         e[0] = code;
         e[1] = p.speed_in(0, 2) as u8;
@@ -202,9 +303,11 @@ impl Device for CorsairDram {
         }
         pkt.push(crc8(&pkt));
         let first = pkt.len().min(32);
-        self.bus.write_block_data(self.addr, REG_COLOR_BLOCK_1, &pkt[..first])?;
+        self.bus
+            .write_block_data(self.addr, REG_COLOR_BLOCK_1, &pkt[..first])?;
         if pkt.len() > 32 {
-            self.bus.write_block_data(self.addr, REG_COLOR_BLOCK_2, &pkt[32..])?;
+            self.bus
+                .write_block_data(self.addr, REG_COLOR_BLOCK_2, &pkt[32..])?;
         }
         Ok(())
     }

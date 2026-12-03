@@ -28,17 +28,46 @@ pub struct LianLi {
 fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
     let dev = api.open_path(i.path())?;
     let zones = (0..4)
-        .map(|c| Zone::resizable(format!("Canal {}", c + 1), 3 * PER_FAN, PER_FAN as u16, (MAX_FANS * PER_FAN) as u16))
+        .map(|c| {
+            Zone::resizable(
+                format!("Canal {}", c + 1),
+                3 * PER_FAN,
+                PER_FAN as u16,
+                (MAX_FANS * PER_FAN) as u16,
+            )
+        })
         .collect();
     let modes = vec![
         ModeInfo::new("Statique").colors(1, 1).brightness(),
-        ModeInfo::new("Respiration").colors(1, 1).brightness().speed(),
-        ModeInfo::new("Arc-en-ciel").brightness().speed().dirs(&[Direction::Right, Direction::Left]),
+        ModeInfo::new("Respiration")
+            .colors(1, 1)
+            .brightness()
+            .speed(),
+        ModeInfo::new("Arc-en-ciel")
+            .brightness()
+            .speed()
+            .dirs(&[Direction::Right, Direction::Left]),
         ModeInfo::new("Morphing arc-en-ciel").brightness().speed(),
-        ModeInfo::new("Cycle de couleurs").colors(1, 3).brightness().speed().dirs(&[Direction::Right, Direction::Left]),
-        ModeInfo::new("Météore").colors(1, 2).brightness().speed().dirs(&[Direction::Right, Direction::Left]),
-        ModeInfo::new("Marée").colors(1, 2).brightness().speed().dirs(&[Direction::Right, Direction::Left]),
-        ModeInfo::new("Empilement").colors(1, 1).brightness().speed().dirs(&[Direction::Right, Direction::Left]),
+        ModeInfo::new("Cycle de couleurs")
+            .colors(1, 3)
+            .brightness()
+            .speed()
+            .dirs(&[Direction::Right, Direction::Left]),
+        ModeInfo::new("Météore")
+            .colors(1, 2)
+            .brightness()
+            .speed()
+            .dirs(&[Direction::Right, Direction::Left]),
+        ModeInfo::new("Marée")
+            .colors(1, 2)
+            .brightness()
+            .speed()
+            .dirs(&[Direction::Right, Direction::Left]),
+        ModeInfo::new("Empilement")
+            .colors(1, 1)
+            .brightness()
+            .speed()
+            .dirs(&[Direction::Right, Direction::Left]),
         ModeInfo::new("Néon").brightness().speed(),
         ModeInfo::new("Éteint").off(),
     ];
@@ -76,7 +105,16 @@ impl LianLi {
         Ok(())
     }
 
-    fn channel(&self, ch: u8, fans: usize, data: &[u8], effect: u8, speed: u8, dir: u8, bright: u8) -> Result<()> {
+    fn channel(
+        &self,
+        ch: u8,
+        fans: usize,
+        data: &[u8],
+        effect: u8,
+        speed: u8,
+        dir: u8,
+        bright: u8,
+    ) -> Result<()> {
         self.send(&[0xE0, 0x10, 0x60, (ch << 4) + fans as u8])?;
         let mut p = vec![0xE0, 0x30 + ch];
         p.extend_from_slice(data);
@@ -104,7 +142,11 @@ impl Device for LianLi {
             _ => 0x01,
         };
         let speed = [0x02, 0x01, 0x00, 0xFF, 0xFE][p.speed_in(0, 4) as usize];
-        let bright = if m.is_off { 0x08 } else { [0x08, 0x03, 0x02, 0x01, 0x00][p.brightness_in(0, 4) as usize] };
+        let bright = if m.is_off {
+            0x08
+        } else {
+            [0x08, 0x03, 0x02, 0x01, 0x00][p.brightness_in(0, 4) as usize]
+        };
         let dir = (p.direction == Direction::Left) as u8;
         for ch in 0..4u8 {
             let fans = self.info.zones[ch as usize].leds.len().div_ceil(PER_FAN);
@@ -117,14 +159,26 @@ impl Device for LianLi {
             } else if m.colors.1 > 0 {
                 // une couleur par motif, répétée pour chaque ventilateur
                 for k in 0..4usize {
-                    let c = if k < p.colors.len() { limit(p.color(k)) } else { Color::BLACK };
+                    let c = if k < p.colors.len() {
+                        limit(p.color(k))
+                    } else {
+                        Color::BLACK
+                    };
                     for f in 0..MAX_FANS {
                         let o = (f * 12) + k * 3;
                         data[o..o + 3].copy_from_slice(&[c.r, c.b, c.g]);
                     }
                 }
             }
-            self.channel(ch, fans.max(1), &data[..fans.max(1) * PER_FAN * 3], code, speed, dir, bright)?;
+            self.channel(
+                ch,
+                fans.max(1),
+                &data[..fans.max(1) * PER_FAN * 3],
+                code,
+                speed,
+                dir,
+                bright,
+            )?;
         }
         Ok(())
     }
@@ -148,7 +202,8 @@ impl Device for LianLi {
     fn resize_zone(&mut self, zone: usize, leds: usize) -> Result<()> {
         let name = self.info.zones[zone].name.clone();
         let n = leds.clamp(PER_FAN, MAX_FANS * PER_FAN);
-        self.info.zones[zone] = Zone::resizable(name, n, PER_FAN as u16, (MAX_FANS * PER_FAN) as u16);
+        self.info.zones[zone] =
+            Zone::resizable(name, n, PER_FAN as u16, (MAX_FANS * PER_FAN) as u16);
         Ok(())
     }
 

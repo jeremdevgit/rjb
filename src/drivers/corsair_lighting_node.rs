@@ -28,21 +28,38 @@ pub struct LightingNode {
 
 fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
     let dev = api.open_path(i.path())?;
-    let channels = if ONE_CHANNEL.contains(&i.product_id()) { 1 } else { 2 };
+    let channels = if ONE_CHANNEL.contains(&i.product_id()) {
+        1
+    } else {
+        2
+    };
     let zones = (0..channels)
         .map(|c| Zone::resizable(format!("Canal {}", c + 1), 24, 0, 204))
         .collect();
     let modes = vec![
         ModeInfo::new("Statique").colors(1, 1),
-        ModeInfo::new("Vague arc-en-ciel").speed().dirs(&[Direction::Right, Direction::Left]),
+        ModeInfo::new("Vague arc-en-ciel")
+            .speed()
+            .dirs(&[Direction::Right, Direction::Left]),
         ModeInfo::new("Arc-en-ciel").speed(),
-        ModeInfo::new("Changement de couleur").speed().colors(2, 2).random(),
+        ModeInfo::new("Changement de couleur")
+            .speed()
+            .colors(2, 2)
+            .random(),
         ModeInfo::new("Pulsation").speed().colors(2, 2).random(),
-        ModeInfo::new("Vague de couleurs").speed().colors(2, 2).random().dirs(&[Direction::Right, Direction::Left]),
+        ModeInfo::new("Vague de couleurs")
+            .speed()
+            .colors(2, 2)
+            .random()
+            .dirs(&[Direction::Right, Direction::Left]),
         ModeInfo::new("Visière").speed().colors(2, 2).random(),
         ModeInfo::new("Défilement").speed().colors(1, 1),
         ModeInfo::new("Clignotement").speed().colors(2, 2).random(),
-        ModeInfo::new("Séquentiel").speed().colors(1, 1).random().dirs(&[Direction::Right, Direction::Left]),
+        ModeInfo::new("Séquentiel")
+            .speed()
+            .colors(1, 1)
+            .random()
+            .dirs(&[Direction::Right, Direction::Left]),
         ModeInfo::new("Éteint").off(),
     ];
     let d = LightingNode {
@@ -50,7 +67,11 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
             id: hid::stable_id("corsair-ln", i),
             name: pretty_name(&hid::product(i, "Corsair Lighting Node")),
             vendor: "Corsair".into(),
-            kind: if i.product_id() == 0x0C10 { DeviceKind::FanController } else { DeviceKind::LedStrip },
+            kind: if i.product_id() == 0x0C10 {
+                DeviceKind::FanController
+            } else {
+                DeviceKind::LedStrip
+            },
             location: hid::location(i),
             zones,
             modes,
@@ -97,7 +118,11 @@ impl Device for LightingNode {
             "Arc-en-ciel" => 0x0A,
             _ => 0x04,
         };
-        let (c1, c2, c3) = if m.is_off { (Color::BLACK, Color::BLACK, Color::BLACK) } else { (p.color(0), p.color(1), p.color(2)) };
+        let (c1, c2, c3) = if m.is_off {
+            (Color::BLACK, Color::BLACK, Color::BLACK)
+        } else {
+            (p.color(0), p.color(1), p.color(2))
+        };
         let speed = p.speed_in(2, 0) as u8;
         let dir = (p.direction != Direction::Left) as u8;
         for ch in 0..self.info.zones.len() {
@@ -107,8 +132,24 @@ impl Device for LightingNode {
             self.cmd(&[0x34, ch as u8]); // début d'effet
             self.cmd(&[0x38, ch as u8, 0x01]); // contrôle matériel
             let cfg = [
-                0x35, ch as u8, 0, n, code, speed, dir, (m.random && p.random) as u8, 0,
-                c1.r, c1.g, c1.b, c2.r, c2.g, c2.b, c3.r, c3.g, c3.b,
+                0x35,
+                ch as u8,
+                0,
+                n,
+                code,
+                speed,
+                dir,
+                (m.random && p.random) as u8,
+                0,
+                c1.r,
+                c1.g,
+                c1.b,
+                c2.r,
+                c2.g,
+                c2.b,
+                c3.r,
+                c3.g,
+                c3.b,
             ];
             self.cmd(&cfg);
         }

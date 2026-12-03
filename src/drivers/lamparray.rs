@@ -39,20 +39,26 @@ pub struct LampArray {
 /// Parcourt le descripteur de rapport pour trouver les identifiants des rapports LampArray.
 fn parse_ids(desc: &[u8]) -> Ids {
     let mut ids = Ids::default();
-    let (mut pos, mut usage_page, mut usage, mut report_id, mut coll_usage) = (0usize, 0u32, 0u32, 0u8, 0u32);
+    let (mut pos, mut usage_page, mut usage, mut report_id, mut coll_usage) =
+        (0usize, 0u32, 0u32, 0u8, 0u32);
     let mut map: Vec<(u32, u8)> = Vec::new();
     while pos < desc.len() {
         let key = desc[pos];
         let (len, ksize) = if key & 0xF0 == 0xF0 {
             (desc.get(pos + 1).copied().unwrap_or(0) as usize, 3)
         } else {
-            (match key & 3 {
-                3 => 4,
-                n => n as usize,
-            }, 1)
+            (
+                match key & 3 {
+                    3 => 4,
+                    n => n as usize,
+                },
+                1,
+            )
         };
         let val = |n: usize| -> u32 {
-            (0..n).fold(0u32, |acc, i| acc | (desc.get(pos + 1 + i).copied().unwrap_or(0) as u32) << (8 * i))
+            (0..n).fold(0u32, |acc, i| {
+                acc | (desc.get(pos + 1 + i).copied().unwrap_or(0) as u32) << (8 * i)
+            })
         };
         match key {
             0xA1 => {
@@ -111,7 +117,12 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
     let mut desc = vec![0u8; 4096];
     let n = dev.get_report_descriptor(&mut desc)?;
     let ids = parse_ids(&desc[..n]);
-    if ids.attributes == 0 || ids.lamp_request == 0 || ids.lamp_response == 0 || ids.multi_update == 0 || ids.control == 0 {
+    if ids.attributes == 0
+        || ids.lamp_request == 0
+        || ids.lamp_response == 0
+        || ids.multi_update == 0
+        || ids.control == 0
+    {
         return Ok(Vec::new());
     }
     // attributs du tableau : nombre de LED, boîte englobante, type
@@ -157,9 +168,18 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
         lamp_ids.push(id);
     }
     // grille approximative (pas de touche ≈ 19 mm) pour l'affichage des claviers
-    let grid = keyboard.then(|| (((bw / 19_000.0).round() as u16).max(1), ((bh / 19_000.0).round() as u16).max(1)));
+    let grid = keyboard.then(|| {
+        (
+            ((bw / 19_000.0).round() as u16).max(1),
+            ((bh / 19_000.0).round() as u16).max(1),
+        )
+    });
     let zone = Zone {
-        name: if keyboard { "Touches".into() } else { "LED".into() },
+        name: if keyboard {
+            "Touches".into()
+        } else {
+            "LED".into()
+        },
         leds,
         resizable: None,
         grid,
@@ -169,7 +189,11 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
         info: DeviceInfo {
             id: hid::stable_id("lamparray", i),
             name: pretty_name(&hid::product(i, "Périphérique LampArray")),
-            vendor: if vendor.is_empty() { "Éclairage dynamique".into() } else { vendor },
+            vendor: if vendor.is_empty() {
+                "Éclairage dynamique".into()
+            } else {
+                vendor
+            },
             kind: match kind {
                 1 => DeviceKind::Keyboard,
                 2 => DeviceKind::Mouse,
@@ -194,7 +218,8 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
 impl LampArray {
     fn set_autonomous(&mut self, on: bool) -> Result<()> {
         if self.autonomous != Some(on) {
-            self.dev.send_feature_report(&[self.ids.control, on as u8])?;
+            self.dev
+                .send_feature_report(&[self.ids.control, on as u8])?;
             self.autonomous = Some(on);
         }
         Ok(())

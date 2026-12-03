@@ -5,7 +5,9 @@ use super::smbus::I2c;
 use crate::device::{err, Result};
 use std::ffi::c_void;
 use std::sync::{Arc, Mutex, OnceLock};
-use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExA, LOAD_LIBRARY_SEARCH_SYSTEM32};
+use windows_sys::Win32::System::LibraryLoader::{
+    GetProcAddress, LoadLibraryExA, LOAD_LIBRARY_SEARCH_SYSTEM32,
+};
 
 type Handle = *mut c_void;
 
@@ -43,7 +45,11 @@ static API: OnceLock<Option<Api>> = OnceLock::new();
 
 fn api() -> Option<&'static Api> {
     API.get_or_init(|| unsafe {
-        let h = LoadLibraryExA(b"nvapi64.dll\0".as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
+        let h = LoadLibraryExA(
+            b"nvapi64.dll\0".as_ptr(),
+            std::ptr::null_mut(),
+            LOAD_LIBRARY_SEARCH_SYSTEM32,
+        );
         if h.is_null() {
             return None;
         }
@@ -98,7 +104,12 @@ pub fn gpus() -> Vec<Gpu> {
             Gpu {
                 index: i,
                 name: String::from_utf8_lossy(&name[..len]).trim().to_string(),
-                pci: (dev as u16, (dev >> 16) as u16, sub as u16, (sub >> 16) as u16),
+                pci: (
+                    dev as u16,
+                    (dev >> 16) as u16,
+                    sub as u16,
+                    (sub >> 16) as u16,
+                ),
                 bus: Arc::new(NvBus {
                     handle: h as usize,
                     index: i,
@@ -118,7 +129,9 @@ pub struct NvBus {
 impl NvBus {
     /// Transfert brut. `reg` : registre éventuel ; `data` lu ou écrit.
     fn xfer(&self, addr: u8, reg: Option<u8>, data: &mut [u8], write: bool) -> Result<usize> {
-        let Some(a) = api() else { return err("NVAPI indisponible") };
+        let Some(a) = api() else {
+            return err("NVAPI indisponible");
+        };
         let r = reg.unwrap_or(0);
         let mut info = I2cInfoV3 {
             version: (3 << 16) | std::mem::size_of::<I2cInfoV3>() as u32,
@@ -173,7 +186,8 @@ impl I2c for NvBus {
         Ok(u16::from_le_bytes(d))
     }
     fn write_word_data(&self, addr: u8, cmd: u8, v: u16) -> Result<()> {
-        self.xfer(addr, Some(cmd), &mut v.to_le_bytes(), true).map(|_| ())
+        self.xfer(addr, Some(cmd), &mut v.to_le_bytes(), true)
+            .map(|_| ())
     }
     fn write_block_data(&self, addr: u8, cmd: u8, bytes: &[u8]) -> Result<()> {
         let mut d = Vec::with_capacity(bytes.len() + 1);

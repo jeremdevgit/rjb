@@ -30,7 +30,9 @@ fn reg_write_block(bus: &Bus, dev: u8, reg: u16, data: &[u8]) -> Result<()> {
 }
 
 fn is_micron(bus: &Bus, addr: u8, reg: u16) -> bool {
-    let s: Vec<u8> = (0..6).filter_map(|i| reg_read(bus, addr, reg + i).ok()).collect();
+    let s: Vec<u8> = (0..6)
+        .filter_map(|i| reg_read(bus, addr, reg + i).ok())
+        .collect();
     s == b"Micron"
 }
 
@@ -101,7 +103,10 @@ pub struct Crucial {
 
 impl Crucial {
     fn new(bus: Arc<Bus>, addr: u8, n: usize) -> Self {
-        let mut modes: Vec<ModeInfo> = MODES.iter().map(|m| ModeInfo::new(m.0).colors(1, 1)).collect();
+        let mut modes: Vec<ModeInfo> = MODES
+            .iter()
+            .map(|m| ModeInfo::new(m.0).colors(1, 1))
+            .collect();
         modes.push(ModeInfo::new("Éteint").off());
         Crucial {
             info: DeviceInfo {

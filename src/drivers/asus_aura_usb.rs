@@ -63,20 +63,42 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
     if mainboard {
         let leds = cfg[0x1B] as usize;
         if leds > 0 {
-            channels.push(Channel { effect: 0, direct: 0x04, fixed: true });
+            channels.push(Channel {
+                effect: 0,
+                direct: 0x04,
+                fixed: true,
+            });
             zones.push(Zone::linear("Carte mère", leds));
         }
         let first = channels.len() as u8;
         for h in 0..argb {
-            channels.push(Channel { effect: first + h as u8, direct: h as u8, fixed: false });
-            zones.push(Zone::resizable(format!("ARGB {}", h + 1), DEFAULT_ARGB_LEDS, 0, 500));
+            channels.push(Channel {
+                effect: first + h as u8,
+                direct: h as u8,
+                fixed: false,
+            });
+            zones.push(Zone::resizable(
+                format!("ARGB {}", h + 1),
+                DEFAULT_ARGB_LEDS,
+                0,
+                500,
+            ));
         }
         // passage en mode « génération 1 » (comme le logiciel ASUS)
         send(&dev, &[0x52, 0x53, 0x00, 0x01])?;
     } else {
         for h in 0..argb {
-            channels.push(Channel { effect: h as u8, direct: h as u8, fixed: false });
-            zones.push(Zone::resizable(format!("ARGB {}", h + 1), DEFAULT_ARGB_LEDS, 0, 500));
+            channels.push(Channel {
+                effect: h as u8,
+                direct: h as u8,
+                fixed: false,
+            });
+            zones.push(Zone::resizable(
+                format!("ARGB {}", h + 1),
+                DEFAULT_ARGB_LEDS,
+                0,
+                500,
+            ));
         }
     }
     if zones.is_empty() {
@@ -109,7 +131,11 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
             id: hid::stable_id("aura", i),
             name,
             vendor: "ASUS".into(),
-            kind: if mainboard { DeviceKind::Motherboard } else { DeviceKind::FanController },
+            kind: if mainboard {
+                DeviceKind::Motherboard
+            } else {
+                DeviceKind::FanController
+            },
             location: hid::location(i),
             zones,
             modes,
@@ -151,7 +177,11 @@ impl AsusAuraUsb {
             return Ok(());
         }
         // couleur de l'effet : masque des LED concernées
-        let start: usize = self.info.zones[..ch].iter().map(|z| z.leds.len()).sum::<usize>().min(15);
+        let start: usize = self.info.zones[..ch]
+            .iter()
+            .map(|z| z.leds.len())
+            .sum::<usize>()
+            .min(15);
         let count = self.info.zones[ch].leds.len().min(16 - start);
         let mask: u16 = (((1u32 << count) - 1) << start) as u16;
         let mut p = vec![0u8; 64];
@@ -205,7 +235,11 @@ impl Device for AsusAuraUsb {
         self.in_direct = false;
         let m = &self.info.modes[mode];
         let code = mode_code(&m.name);
-        let c = if m.colors.1 > 0 { p.color(0) } else { Color::BLACK };
+        let c = if m.colors.1 > 0 {
+            p.color(0)
+        } else {
+            Color::BLACK
+        };
         for ch in 0..self.channels.len() {
             if !self.info.zones[ch].leds.is_empty() {
                 self.set_channel_mode(ch, code, c)?;

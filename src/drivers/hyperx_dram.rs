@@ -36,7 +36,10 @@ pub struct HyperXDram {
 }
 
 pub fn detect(bus: &Arc<Bus>, spd: &[Slot], out: &mut Vec<Box<dyn Device>>) {
-    let kingston: Vec<&Slot> = spd.iter().filter(|s| !s.ddr5 && s.jedec == super::spd::JEDEC_KINGSTON).collect();
+    let kingston: Vec<&Slot> = spd
+        .iter()
+        .filter(|s| !s.ddr5 && s.jedec == super::spd::JEDEC_KINGSTON)
+        .collect();
     if kingston.is_empty() || bus.read_byte(DEV).is_err() {
         return;
     }
@@ -77,7 +80,9 @@ pub fn detect(bus: &Arc<Bus>, spd: &[Slot], out: &mut Vec<Box<dyn Device>>) {
         })
         .collect();
     modes.push(ModeInfo::new("Éteint").off());
-    let zones = (0..slots.len()).map(|i| Zone::linear(format!("Barrette {}", i + 1), 5)).collect();
+    let zones = (0..slots.len())
+        .map(|i| Zone::linear(format!("Barrette {}", i + 1), 5))
+        .collect();
     out.push(Box::new(HyperXDram {
         info: DeviceInfo {
             id: format!("hyperx-dram:{}", bus.name),

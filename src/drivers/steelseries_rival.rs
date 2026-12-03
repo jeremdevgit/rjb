@@ -15,7 +15,9 @@ const RIVAL_600: &[u16] = &[0x1724, 0x172E];
 const RIVAL_650: &[u16] = &[0x172B, 0x1726];
 const RIVAL_700: &[u16] = &[0x1700, 0x1730];
 const RIVAL_5: &[u16] = &[0x183C];
-const QCK: &[u16] = &[0x150A, 0x150D, 0x151E, 0x1514, 0x151C, 0x1516, 0x1518, 0x151A, 0x1520];
+const QCK: &[u16] = &[
+    0x150A, 0x150D, 0x151E, 0x1514, 0x151C, 0x1516, 0x1518, 0x151A, 0x1520,
+];
 
 pub const HID: &[HidEntry] = &[
     entry(VID, RIVAL_100, None, None, Some(0), open),
@@ -71,23 +73,43 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
         Kind::Qck
     };
     const SIDES_600: [(u8, &str); 6] = [
-        (2, "Gauche haut"), (4, "Gauche milieu"), (6, "Gauche bas"), (3, "Droite haut"), (5, "Droite milieu"), (7, "Droite bas"),
+        (2, "Gauche haut"),
+        (4, "Gauche milieu"),
+        (6, "Gauche bas"),
+        (3, "Droite haut"),
+        (5, "Droite milieu"),
+        (7, "Droite bas"),
     ];
     const SIDES_650: [(u8, &str); 6] = [
-        (0x12, "Gauche 1"), (0x14, "Gauche 2"), (0x16, "Gauche 3"), (0x13, "Droite 1"), (0x15, "Droite 2"), (0x17, "Droite 3"),
+        (0x12, "Gauche 1"),
+        (0x14, "Gauche 2"),
+        (0x16, "Gauche 3"),
+        (0x13, "Droite 1"),
+        (0x15, "Droite 2"),
+        (0x17, "Droite 3"),
     ];
     let (zones, ids): (Vec<Zone>, Vec<u8>) = match kind {
         Kind::Rival100 => (vec![Zone::single("Logo")], vec![0]),
-        Kind::Rival300 | Kind::Rival700 | Kind::Sensei => (vec![Zone::single("Logo"), Zone::single("Molette")], vec![0, 1]),
+        Kind::Rival300 | Kind::Rival700 | Kind::Sensei => (
+            vec![Zone::single("Logo"), Zone::single("Molette")],
+            vec![0, 1],
+        ),
         Kind::Rival600 | Kind::Rival650 => {
-            let (logo, wheel, sides) = if kind == Kind::Rival600 { (1, 0, SIDES_600) } else { (0x11, 0x10, SIDES_650) };
+            let (logo, wheel, sides) = if kind == Kind::Rival600 {
+                (1, 0, SIDES_600)
+            } else {
+                (0x11, 0x10, SIDES_650)
+            };
             let mut side = Zone::linear("Côtés", 6);
             for (l, s) in side.leds.iter_mut().zip(sides.iter()) {
                 l.name = s.1.to_string();
             }
             let mut ids = vec![logo, wheel];
             ids.extend(sides.iter().map(|s| s.0));
-            (vec![Zone::single("Logo"), Zone::single("Molette"), side], ids)
+            (
+                vec![Zone::single("Logo"), Zone::single("Molette"), side],
+                ids,
+            )
         }
         Kind::Rival5 => (vec![Zone::linear("Souris", 10)], (0..10).collect()),
         Kind::Qck => (vec![Zone::single("Bas"), Zone::single("Haut")], vec![0, 1]),
@@ -97,7 +119,11 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
             id: hid::stable_id("ss-rival", i),
             name: pretty_name(&hid::product(i, "SteelSeries")),
             vendor: "SteelSeries".into(),
-            kind: if kind == Kind::Qck { DeviceKind::Mousemat } else { DeviceKind::Mouse },
+            kind: if kind == Kind::Qck {
+                DeviceKind::Mousemat
+            } else {
+                DeviceKind::Mouse
+            },
             location: hid::location(i),
             zones,
             modes: Vec::new(),
@@ -136,7 +162,8 @@ impl Rival {
             }
             Kind::Rival600 => {
                 // ce modèle attend le rapport tel quel (0x1C fait office d'identifiant)
-                self.dev.write(&[0x1C, 0x27, 0x00, 1 << id, c.r, c.g, c.b])?;
+                self.dev
+                    .write(&[0x1C, 0x27, 0x00, 1 << id, c.r, c.g, c.b])?;
                 Ok(())
             }
             Kind::Rival650 => {

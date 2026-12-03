@@ -130,7 +130,12 @@ impl Bus {
         let p = id[2];
         Ok(Bus {
             name: name.to_string(),
-            pci: (p as u16, (p >> 16) as u16, (p >> 32) as u16, (p >> 48) as u16),
+            pci: (
+                p as u16,
+                (p >> 16) as u16,
+                (p >> 32) as u16,
+                (p >> 48) as u16,
+            ),
             module,
             lock,
         })
@@ -287,7 +292,9 @@ impl SuperIo {
 
     pub fn outb(&self, reg: u8, val: u8) {
         let _g = self.lock.hold();
-        let _ = self.module.exec("ioctl_superio_outb", &[reg as u64, val as u64], 0);
+        let _ = self
+            .module
+            .exec("ioctl_superio_outb", &[reg as u64, val as u64], 0);
     }
 
     pub fn chip_id(&self) -> u16 {
@@ -299,7 +306,9 @@ impl SuperIo {
 pub fn board() -> (String, String) {
     use windows_sys::Win32::System::Registry::*;
     let get = |name: &str| -> String {
-        let key: Vec<u16> = "HARDWARE\\DESCRIPTION\\System\\BIOS\0".encode_utf16().collect();
+        let key: Vec<u16> = "HARDWARE\\DESCRIPTION\\System\\BIOS\0"
+            .encode_utf16()
+            .collect();
         let val: Vec<u16> = name.encode_utf16().chain(Some(0)).collect();
         let mut buf = [0u16; 256];
         let mut len = (buf.len() * 2) as u32;
@@ -329,7 +338,11 @@ pub fn crc8(data: &[u8]) -> u8 {
     for &b in data {
         crc ^= b;
         for _ in 0..8 {
-            crc = if crc & 0x80 != 0 { (crc << 1) ^ 0x07 } else { crc << 1 };
+            crc = if crc & 0x80 != 0 {
+                (crc << 1) ^ 0x07
+            } else {
+                crc << 1
+            };
         }
     }
     crc

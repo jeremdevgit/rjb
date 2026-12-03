@@ -142,11 +142,16 @@ pub const KEYS: &[(&str, f32, f32, f32)] = &[
 /// Nom de touche (table `KEYS`) pour un code d'usage HID clavier (page 0x07).
 pub fn hid_usage_key(u: u16) -> Option<&'static str> {
     const LETTERS: [&str; 26] = [
-        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R",
+        "S", "T", "U", "V", "W", "X", "Y", "Z",
     ];
     const DIGITS: [&str; 10] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
-    const F: [&str; 12] = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"];
-    const NUM: [&str; 10] = ["Num 1", "Num 2", "Num 3", "Num 4", "Num 5", "Num 6", "Num 7", "Num 8", "Num 9", "Num 0"];
+    const F: [&str; 12] = [
+        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
+    ];
+    const NUM: [&str; 10] = [
+        "Num 1", "Num 2", "Num 3", "Num 4", "Num 5", "Num 6", "Num 7", "Num 8", "Num 9", "Num 0",
+    ];
     Some(match u {
         0x04..=0x1D => LETTERS[(u - 0x04) as usize],
         0x1E..=0x27 => DIGITS[(u - 0x1E) as usize],
@@ -259,7 +264,11 @@ pub fn is_key(name: &str) -> bool {
     KEYS.iter().any(|e| e.0 == name)
 }
 
-pub fn keyboard_zone<T: Copy>(name: &str, keys: &[(&str, T)], extra: &[(String, T)]) -> (Zone, Vec<T>) {
+pub fn keyboard_zone<T: Copy>(
+    name: &str,
+    keys: &[(&str, T)],
+    extra: &[(String, T)],
+) -> (Zone, Vec<T>) {
     let fr = french_layout();
     let mut placed: Vec<(String, f32, f32, f32, T)> = Vec::new();
     for &(k, id) in keys {
@@ -273,12 +282,12 @@ pub fn keyboard_zone<T: Copy>(name: &str, keys: &[(&str, T)], extra: &[(String, 
         placed.push((n.clone(), x, 6.5, 1.0, *id));
         x += 1.0;
     }
-    let (minx, maxx) = placed
-        .iter()
-        .fold((f32::MAX, f32::MIN), |(a, b), p| (a.min(p.1), b.max(p.1 + p.3)));
-    let (miny, maxy) = placed
-        .iter()
-        .fold((f32::MAX, f32::MIN), |(a, b), p| (a.min(p.2), b.max(p.2 + 1.0)));
+    let (minx, maxx) = placed.iter().fold((f32::MAX, f32::MIN), |(a, b), p| {
+        (a.min(p.1), b.max(p.1 + p.3))
+    });
+    let (miny, maxy) = placed.iter().fold((f32::MAX, f32::MIN), |(a, b), p| {
+        (a.min(p.2), b.max(p.2 + 1.0))
+    });
     let (sw, sh) = ((maxx - minx).max(1.0), (maxy - miny).max(1.0));
     let mut ids = Vec::with_capacity(placed.len());
     let leds = placed

@@ -12,7 +12,9 @@ use windows_sys::Win32::System::LibraryLoader::{
 };
 
 fn dll_path() -> std::path::PathBuf {
-    crate::sys::program_files().join("PawnIO").join("PawnIOLib.dll")
+    crate::sys::program_files()
+        .join("PawnIO")
+        .join("PawnIOLib.dll")
 }
 
 /// PawnIO est-il installé sur cette machine ?
@@ -23,7 +25,15 @@ pub fn installed() -> bool {
 type Handle = *mut c_void;
 type FnOpen = unsafe extern "system" fn(*mut Handle) -> i32;
 type FnLoad = unsafe extern "system" fn(Handle, *const u8, usize) -> i32;
-type FnExec = unsafe extern "system" fn(Handle, *const u8, *const u64, usize, *mut u64, usize, *mut usize) -> i32;
+type FnExec = unsafe extern "system" fn(
+    Handle,
+    *const u8,
+    *const u64,
+    usize,
+    *mut u64,
+    usize,
+    *mut usize,
+) -> i32;
 type FnClose = unsafe extern "system" fn(Handle) -> i32;
 
 struct Lib {
@@ -51,8 +61,17 @@ fn lib() -> std::result::Result<&'static Lib, String> {
             if !p.exists() {
                 continue;
             }
-            let w: Vec<u16> = p.as_os_str().to_string_lossy().encode_utf16().chain(Some(0)).collect();
-            let h = LoadLibraryExW(w.as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+            let w: Vec<u16> = p
+                .as_os_str()
+                .to_string_lossy()
+                .encode_utf16()
+                .chain(Some(0))
+                .collect();
+            let h = LoadLibraryExW(
+                w.as_ptr(),
+                std::ptr::null_mut(),
+                LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32,
+            );
             if h.is_null() {
                 continue;
             }
@@ -103,9 +122,13 @@ impl Module {
             let r = (l.load)(h, blob.as_ptr(), blob.len());
             if r != 0 {
                 (l.close)(h);
-                return err(format!("module non pris en charge par ce matériel : {r:#x}"));
+                return err(format!(
+                    "module non pris en charge par ce matériel : {r:#x}"
+                ));
             }
-            Ok(Module { h: Mutex::new(h as usize) })
+            Ok(Module {
+                h: Mutex::new(h as usize),
+            })
         }
     }
 
@@ -121,7 +144,11 @@ impl Module {
                 cname.as_ptr(),
                 input.as_ptr(),
                 input.len(),
-                if out_len > 0 { out.as_mut_ptr() } else { std::ptr::null_mut() },
+                if out_len > 0 {
+                    out.as_mut_ptr()
+                } else {
+                    std::ptr::null_mut()
+                },
                 out_len,
                 &mut ret,
             )

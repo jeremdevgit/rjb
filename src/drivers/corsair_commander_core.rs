@@ -103,7 +103,11 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
     let mut d = CommanderCore {
         info: DeviceInfo {
             id: hid::stable_id("corsair-cc", i),
-            name: if pid == XT { "Corsair Commander Core XT".into() } else { "Corsair Commander Core".into() },
+            name: if pid == XT {
+                "Corsair Commander Core XT".into()
+            } else {
+                "Corsair Commander Core".into()
+            },
             vendor: "Corsair".into(),
             kind: DeviceKind::Cooler,
             location: hid::location(i),
@@ -123,12 +127,18 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
     let r = d.read_data([0x20, 0x00])?;
     let n = r.get(2).copied().unwrap_or(0) as usize;
     for k in 0..n.min(7) {
-        let count = r.get(k * 4 + 5).copied().unwrap_or(0) as usize | (r.get(k * 4 + 6).copied().unwrap_or(0) as usize) << 8;
+        let count = r.get(k * 4 + 5).copied().unwrap_or(0) as usize
+            | (r.get(k * 4 + 6).copied().unwrap_or(0) as usize) << 8;
         if k == 0 && !d.xt {
             d.info.zones.push(Zone::linear("Pompe", count.max(1)));
         } else {
             let label = if d.xt { k + 1 } else { k };
-            d.info.zones.push(Zone::resizable(format!("Ventilateur {label}"), count.min(34), 0, 34));
+            d.info.zones.push(Zone::resizable(
+                format!("Ventilateur {label}"),
+                count.min(34),
+                0,
+                34,
+            ));
         }
     }
     if d.info.zones.is_empty() {

@@ -63,7 +63,11 @@ pub fn location(i: &HidInfo) -> String {
 pub fn stable_id(prefix: &str, i: &HidInfo) -> String {
     let serial = i.serial_number().unwrap_or("").trim();
     if !serial.is_empty() && serial.chars().any(|c| c != '0') {
-        format!("{prefix}:{:04x}:{:04x}:{serial}", i.vendor_id(), i.product_id())
+        format!(
+            "{prefix}:{:04x}:{:04x}:{serial}",
+            i.vendor_id(),
+            i.product_id()
+        )
     } else {
         let path = i.path().to_string_lossy();
         // retire la partie collection/interface pour regrouper un même appareil
@@ -74,7 +78,11 @@ pub fn stable_id(prefix: &str, i: &HidInfo) -> String {
             .chars()
             .take(24)
             .collect();
-        format!("{prefix}:{:04x}:{:04x}:{key}", i.vendor_id(), i.product_id())
+        format!(
+            "{prefix}:{:04x}:{:04x}:{key}",
+            i.vendor_id(),
+            i.product_id()
+        )
     }
 }
 

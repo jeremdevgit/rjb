@@ -14,13 +14,15 @@ use std::time::Duration;
 const VID: u16 = 0x1B1C;
 const MAX_PENDING_REPORTS: usize = 64;
 const PIDS: &[u16] = &[
-    0x1BA4, 0x1B6E, 0x1BA0, 0x1B8D, 0x1BAD, 0x1BC7, 0x1BED, 0x1BFD, 0x2B01, 0x1BC4, 0x1BB3, 0x1B73, 0x1BB9, 0x1B89,
-    0x1B7C, 0x1BC5, 0x1B7D, 0x1B4B, 0x1B7E, 0x1B5E, 0x1B4C, 0x2B32, 0x2B00, 0x1B93, 0x1BBA, 0x1BAC, 0x1B70, 0x1B9E,
-    0x1BB5, 0x1BF0, 0x1BDC, 0x1BF1, 0x1BE3, 0x1BA6, 0x1B65, 0x1B66, 0x1B9B, 0x1BC9,
+    0x1BA4, 0x1B6E, 0x1BA0, 0x1B8D, 0x1BAD, 0x1BC7, 0x1BED, 0x1BFD, 0x2B01, 0x1BC4, 0x1BB3, 0x1B73,
+    0x1BB9, 0x1B89, 0x1B7C, 0x1BC5, 0x1B7D, 0x1B4B, 0x1B7E, 0x1B5E, 0x1B4C, 0x2B32, 0x2B00, 0x1B93,
+    0x1BBA, 0x1BAC, 0x1B70, 0x1B9E, 0x1BB5, 0x1BF0, 0x1BDC, 0x1BF1, 0x1BE3, 0x1BA6, 0x1B65, 0x1B66,
+    0x1B9B, 0x1BC9,
 ];
 /// Modèles pilotés en « logiciel » (couleurs par plans R, G, B).
 const SOFTWARE: &[u16] = &[
-    0x1BA4, 0x1B6E, 0x1BA0, 0x1B8D, 0x1BAD, 0x1B5E, 0x1B4C, 0x2B32, 0x2B00, 0x1B70, 0x1B9E, 0x1B65, 0x1B66, 0x1B9B, 0x1BC9,
+    0x1BA4, 0x1B6E, 0x1BA0, 0x1B8D, 0x1BAD, 0x1B5E, 0x1B4C, 0x2B32, 0x2B00, 0x1B70, 0x1B9E, 0x1B65,
+    0x1B66, 0x1B9B, 0x1BC9,
 ];
 const RECEIVERS: &[u16] = &[0x1BA6, 0x1B66, 0x1B65, 0x1BDC, 0x2B00];
 
@@ -47,7 +49,8 @@ pub const HID: &[HidEntry] = &[
 
 /// PID gérés par les autres pilotes Corsair (contrôleurs de ventilateurs).
 const OTHER_DRIVERS: &[u16] = &[
-    0x0C1A, 0x0C0B, 0x0C10, 0x0C1E, 0x1D00, 0x1D04, 0x0C23, 0x0C1C, 0x0C32, 0x0C1D, 0x0C3C, 0x0C3D, 0x0C3E, 0x0C2A,
+    0x0C1A, 0x0C0B, 0x0C10, 0x0C1E, 0x1D00, 0x1D04, 0x0C23, 0x0C1C, 0x0C32, 0x0C1D, 0x0C3C, 0x0C3D,
+    0x0C3E, 0x0C2A,
 ];
 
 fn open_unknown(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
@@ -66,14 +69,20 @@ fn open(api: &HidApi, i: &HidInfo) -> Result<Vec<Box<dyn Device>>> {
 /// une disposition standard (complète ou TKL) convient donc à la plupart.
 fn guess_keyboard(product: &str) -> Option<&'static [u16]> {
     let p = product.to_lowercase();
-    let model = p.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
-        w.len() >= 3 && w.starts_with('k') && w[1..].chars().all(|c| c.is_ascii_digit())
-    });
+    let model = p
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .any(|w| w.len() >= 3 && w.starts_with('k') && w[1..].chars().all(|c| c.is_ascii_digit()));
     if !(model || p.contains("keyboard")) {
         return None;
     }
-    let compact = ["tkl", "k65", "k60 pro mini", "k70 pro mini", "mini"].iter().any(|k| p.contains(k));
-    Some(if compact { super::corsair_v2_table::TKL_KEYS } else { super::corsair_v2_table::FULL_KEYS })
+    let compact = ["tkl", "k65", "k60 pro mini", "k70 pro mini", "mini"]
+        .iter()
+        .any(|k| p.contains(k));
+    Some(if compact {
+        super::corsair_v2_table::TKL_KEYS
+    } else {
+        super::corsair_v2_table::FULL_KEYS
+    })
 }
 
 pub struct CorsairV2 {
@@ -183,7 +192,8 @@ impl CorsairV2 {
     }
 
     fn stop(&self) -> Result<()> {
-        self.write(&self.packet(0x05, &[0x01, 0x00]), true).map(|_| ())
+        self.write(&self.packet(0x05, &[0x01, 0x00]), true)
+            .map(|_| ())
     }
 
     fn send_block(&self, data: &[u8]) -> Result<()> {
@@ -261,7 +271,9 @@ fn open_with(api: &HidApi, i: &HidInfo, unknown: bool) -> Result<Vec<Box<dyn Dev
                 (DeviceKind::Keyboard, KB_ZONE, Some(generic_kb), true)
             }
             None => {
-                crate::log(&format!("Corsair V2 : modèle {pid:#06x} « {product} » inconnu"));
+                crate::log(&format!(
+                    "Corsair V2 : modèle {pid:#06x} « {product} » inconnu"
+                ));
                 return Ok(Vec::new());
             }
         },
@@ -299,12 +311,18 @@ fn open_with(api: &HidApi, i: &HidInfo, unknown: bool) -> Result<Vec<Box<dyn Dev
                 }
             }
             let (zone, ids) = layout::keyboard_zone("Touches", &keys, &extra);
-            d.buffer_len = d.buffer_len.max(ids.iter().map(|&v| v as usize + 1).max().unwrap_or(0));
+            d.buffer_len = d
+                .buffer_len
+                .max(ids.iter().map(|&v| v as usize + 1).max().unwrap_or(0));
             d.index.extend(ids);
             d.info.zones.push(zone);
         } else {
             let n = (rows as usize * cols as usize).max(1);
-            d.info.zones.push(if n == 1 { Zone::single(zone_name(zname)) } else { Zone::linear(zone_name(zname), n) });
+            d.info.zones.push(if n == 1 {
+                Zone::single(zone_name(zname))
+            } else {
+                Zone::linear(zone_name(zname), n)
+            });
             for _ in 0..n {
                 d.index.push(next);
                 next += 1;
@@ -316,10 +334,17 @@ fn open_with(api: &HidApi, i: &HidInfo, unknown: bool) -> Result<Vec<Box<dyn Dev
         return Ok(Vec::new());
     }
     d.info.kind = kind;
-    d.info.name = format!("Corsair {}", pretty_name(&hid::product(i, "périphérique")).trim_start_matches("Corsair ").trim());
+    d.info.name = format!(
+        "Corsair {}",
+        pretty_name(&hid::product(i, "périphérique"))
+            .trim_start_matches("Corsair ")
+            .trim()
+    );
     if experimental {
         d.info.name.push_str(" (expérimental)");
-        crate::log(&format!("Corsair V2 : {pid:#06x} « {product} » piloté avec une disposition standard"));
+        crate::log(&format!(
+            "Corsair V2 : {pid:#06x} « {product} » piloté avec une disposition standard"
+        ));
     }
     d.info.id = format!("corsair-v2:{pid:04x}:{}", hid::stable_id("", i));
     d.info.modes = vec![ModeInfo::new("Effet de l'appareil")];
@@ -354,7 +379,11 @@ impl Device for CorsairV2 {
         }
         let data: Vec<u8> = if self.software || self.light_ctrl == 1 {
             // plans de couleur : toutes les composantes rouges, puis vertes, puis bleues
-            buf.iter().map(|c| c.r).chain(buf.iter().map(|c| c.g)).chain(buf.iter().map(|c| c.b)).collect()
+            buf.iter()
+                .map(|c| c.r)
+                .chain(buf.iter().map(|c| c.g))
+                .chain(buf.iter().map(|c| c.b))
+                .collect()
         } else {
             let mut v = vec![0x12, 0x00];
             for c in &buf {

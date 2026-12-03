@@ -27,7 +27,11 @@ pub enum Cmd {
     Hotplug,
     /// L'interface vient de s'ouvrir : republier l'état courant.
     RefreshPreview,
-    Resize { id: String, zone: usize, leds: u16 },
+    Resize {
+        id: String,
+        zone: usize,
+        leds: u16,
+    },
     /// Mise en veille (true) / réveil (false) du PC.
     Suspend(bool),
     /// Arrêt : rend la main aux firmwares (ou éteint selon l'option).
@@ -182,7 +186,11 @@ impl Engine {
                     wake = wake.min(t);
                 }
                 // renvoi périodique seulement si rJb pilote les LED (effet ou extinction)
-                if let Some(k) = s.dev.keepalive().filter(|_| !s.effects.is_empty() || s.all_off_applied) {
+                if let Some(k) = s
+                    .dev
+                    .keepalive()
+                    .filter(|_| !s.effects.is_empty() || s.all_off_applied)
+                {
                     wake = wake.min(s.last_write + k);
                 }
             }
@@ -542,7 +550,10 @@ fn preview_colors(s: &Slot) -> Vec<Color> {
                 params.color(0)
             }
         }
-        Some(Lighting::Software { zones }) => zones.first().map(|z| z.colors.first().copied().unwrap_or(Color::WHITE)).unwrap_or(Color::WHITE),
+        Some(Lighting::Software { zones }) => zones
+            .first()
+            .map(|z| z.colors.first().copied().unwrap_or(Color::WHITE))
+            .unwrap_or(Color::WHITE),
         None => Color::BLACK,
     };
     vec![c; n]
@@ -574,7 +585,9 @@ fn apply_hardware(dev: &mut dyn Device, l: &Lighting, gbright: f32) -> crate::de
             // équivalent matériel le plus proche d'un effet logiciel
             let s = Lighting::zone_spec(zones, 0);
             let wanted = match s.kind {
-                EffectKind::Static | EffectKind::Custom | EffectKind::Gradient => &["Statique", "Fixe", "Static"][..],
+                EffectKind::Static | EffectKind::Custom | EffectKind::Gradient => {
+                    &["Statique", "Fixe", "Static"][..]
+                }
                 EffectKind::Breathing => &["Respiration", "Breathing"][..],
                 EffectKind::Off => &["Éteint", "Off"][..],
                 EffectKind::Strobe => &["Flash", "Stroboscope"][..],
@@ -607,7 +620,11 @@ fn spec_to_params(s: &EffectSpec) -> HwParams {
     HwParams {
         speed: s.speed,
         brightness: s.brightness,
-        colors: if s.colors.is_empty() { vec![Color::WHITE] } else { s.colors.clone() },
+        colors: if s.colors.is_empty() {
+            vec![Color::WHITE]
+        } else {
+            s.colors.clone()
+        },
         random: s.random,
         direction: s.direction,
     }
