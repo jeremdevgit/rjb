@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.2.3 — 2026-12-03 — Maintenance
+
+- Mise à jour des dépendances : `tray-icon` 0.28, `eframe` 0.38, `windows-sys` 0.101, `winres` remplacé par `winresource`, verrou `Cargo.lock` actualisé (PR #10). Aucune nouvelle fonctionnalité.
+- Dependency maintenance: `tray-icon` 0.28, `eframe` 0.38, `windows-sys` 0.101, `winres` replaced by `winresource`, refreshed `Cargo.lock` (PR #10). No new features.
+
 ## 1.2.2 — 2026-11-08 — Sécurité / Security
 
 - Les chemins des exécutables système et le dossier Windows sont résolus par les API Windows, sans dépendre de `SystemRoot` transmis au processus.

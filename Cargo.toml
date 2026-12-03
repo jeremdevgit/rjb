@@ -1,6 +1,6 @@
 [package]
 name = "rjb"
-version = "1.2.2"
+version = "1.2.3"
 edition = "2021"
 license = "GPL-2.0-or-later"
 description = "rJb : contrôle RGB unifié et léger pour tous vos périphériques et composants"
