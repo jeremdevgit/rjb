@@ -63,6 +63,8 @@ pub struct Config {
     pub close_to_tray: bool,
     /// Langue de l'interface ("" = celle de Windows).
     pub language: String,
+    /// Rechercher les mises à jour automatiquement (GitHub uniquement).
+    pub auto_update: bool,
 }
 
 impl Default for Config {
@@ -90,6 +92,7 @@ impl Default for Config {
             )
             .is_none_or(|v| v != 0),
             language: String::new(),
+            auto_update: true,
         }
     }
 }

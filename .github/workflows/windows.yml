@@ -62,9 +62,23 @@ jobs:
         with:
           name: rJb-Setup
           path: dist
+      - name: Signature de l'installateur (mise à jour automatique)
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.UPDATE_SIGNING_KEY_PASSWORD }}
+        run: |
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) {
+            Write-Error 'Secret UPDATE_SIGNING_KEY absent : une version ne peut pas être publiée sans fichier signé.'
+            exit 1
+          }
+          $version = $env:RELEASE_TAG -replace '^v', ''
+          npx --yes @tauri-apps/cli@2 signer sign --app-version $version dist/rJb-Setup.exe
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path dist/rJb-Setup.exe.sig)) { throw 'La signature a échoué.' }
       - name: Ajout des fichiers vérifiés à la version publiée
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload --repo "$env:GITHUB_REPOSITORY" --clobber -- "$env:RELEASE_TAG" dist/rJb-Setup.exe dist/SHA256SUMS.txt
+        run: gh release upload --repo "$env:GITHUB_REPOSITORY" --clobber -- "$env:RELEASE_TAG" dist/rJb-Setup.exe dist/rJb-Setup.exe.sig dist/SHA256SUMS.txt
