@@ -55,7 +55,8 @@ pub fn run_setup(args: &[String]) {
         o.pawnio = args.iter().any(|a| a == "--pawnio") && o.pawnio;
         let ok = install::install(&o, &|_| {}).is_ok();
         // mise à jour automatique : rJb se relance une fois la nouvelle version installée
-        if ok && args.iter().any(|a| a == "--relance") {
+        // (même si l'installation a échoué : l'ancienne version est relancée, l'échec est signalé au démarrage)
+        if args.iter().any(|a| a == "--relance") {
             if let Some(app) = install::installed_dir().map(|d| d.join(install::APP_EXE)) {
                 if crate::install_security::trusted(&app) {
                     let _ = std::process::Command::new(app).spawn();

@@ -81,6 +81,8 @@ struct App {
     install_when_ready: bool,
     /// L'utilisateur a cliqué « Installer » (les erreurs d'installation sont alors affichées).
     install_attempted: bool,
+    /// Version dont l'installation silencieuse a échoué au lancement précédent.
+    failed_update: Option<semver::Version>,
 }
 
 impl App {
@@ -109,6 +111,7 @@ impl App {
             conflicts: None,
             install_when_ready: crate::update::take_install_on_start(),
             install_attempted: false,
+            failed_update: crate::update::failed_update(),
             shared,
             sel: first,
             zone_sel: None,
@@ -735,11 +738,22 @@ impl App {
                 Status::Available(_) => {
                     self.install_when_ready = false;
                     self.install_attempted = true;
-                    up.install();
+                    let _ = up.install();
                 }
                 Status::UpToDate | Status::Failed(_) => self.install_when_ready = false,
                 _ => {}
             }
+        }
+        if let Some(v) = self.failed_update.clone() {
+            card(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(trf("La mise à jour vers la version {v} n'a pas abouti. Vous utilisez toujours la version précédente.", &[("v", &v.to_string())])).color(Color32::from_rgb(255, 196, 90)));
+                    if ui.button("OK").clicked() {
+                        self.failed_update = None;
+                    }
+                });
+            });
+            ui.add_space(10.0);
         }
         let progress = match &status {
             Status::Downloading { done, total } => Some(trf(
@@ -787,7 +801,7 @@ impl App {
                     if ui.button(tr("Installer")).clicked() {
                         if crate::is_elevated() {
                             self.install_attempted = true;
-                            up.install();
+                            let _ = up.install();
                         } else {
                             crate::relaunch_elevated_for_update();
                         }
