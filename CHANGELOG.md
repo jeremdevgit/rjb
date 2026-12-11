@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.2.4 — 2026-12-11 — Sécurité / Security
+
+- `serde_json` 1.0.157 : corrige RUSTSEC-2026-0649, RUSTSEC-2026-0650 et RUSTSEC-2026-0659 (lecture de JSON non fiable). `serde` 1.0.230 (la 1.0.229 a été retirée). Aucune nouvelle fonctionnalité.
+- `serde_json` 1.0.157: fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 (untrusted JSON parsing). `serde` 1.0.230 (1.0.229 was yanked). No new features.
+
 ## 1.2.3 — 2026-12-03 — Maintenance
 
 - Mise à jour des dépendances : `tray-icon` 0.28, `eframe` 0.38, `windows-sys` 0.101, `winres` remplacé par `winresource`, verrou `Cargo.lock` actualisé (PR #10). Aucune nouvelle fonctionnalité.
