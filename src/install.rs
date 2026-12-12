@@ -598,6 +598,12 @@ pub fn uninstall(everything: bool, step: &dyn Fn(&str)) -> Result<(), String> {
     for f in files {
         let _ = std::fs::remove_file(dir.join(f));
     }
+    // installateur téléchargé par la mise à jour automatique
+    let store = dir.join("update");
+    for f in ["rJb-Setup.exe", "rJb-Setup.exe.sig"] {
+        let _ = std::fs::remove_file(store.join(f));
+    }
+    let _ = std::fs::remove_dir(&store);
     step("Retrait de l'inscription Windows…");
     sys::reg_delete_tree(HKEY_LOCAL_MACHINE, UNINSTALL_KEY);
     sys::reg_delete_tree(HKEY_LOCAL_MACHINE, APP_KEY);

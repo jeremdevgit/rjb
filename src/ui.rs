@@ -6,6 +6,7 @@ use crate::effects::{EffectKind, EffectSpec};
 use crate::engine::{default_lighting, Cmd, DeviceView, Shared};
 use crate::langue::{tr, trd, trf};
 use crate::model::*;
+use crate::update::Status;
 use crate::{handle_common, take_actions, Action};
 use eframe::egui::{
     self, pos2, vec2, Align, Align2, Color32, CornerRadius, CursorIcon, FontData, FontDefinitions, FontFamily,
@@ -76,6 +77,12 @@ struct App {
     status: Option<(bool, String)>,
     /// Logiciels RGB concurrents détectés à l'ouverture de l'aide.
     conflicts: Option<Vec<&'static str>>,
+    /// Installation demandée avant la relance en administrateur : à lancer dès que l'offre est connue.
+    install_when_ready: bool,
+    /// L'utilisateur a cliqué « Installer » (les erreurs d'installation sont alors affichées).
+    install_attempted: bool,
+    /// Version dont l'installation silencieuse a échoué au lancement précédent.
+    failed_update: Option<semver::Version>,
 }
 
 impl App {
@@ -102,6 +109,9 @@ impl App {
         App {
             status: None,
             conflicts: None,
+            install_when_ready: crate::update::take_install_on_start(),
+            install_attempted: false,
+            failed_update: crate::update::failed_update(),
             shared,
             sel: first,
             zone_sel: None,
@@ -659,6 +669,7 @@ impl eframe::App for App {
                 self.background(ui);
                 self.top_bar(ui, &mut reload);
                 ui.add_space(10.0);
+                self.update_banner(ui);
                 ui.horizontal_top(|ui| {
                     let h = ui.available_height();
                     ui.allocate_ui_with_layout(vec2(272.0, h), Layout::top_down(Align::Min), |ui| {
@@ -707,7 +718,125 @@ impl eframe::App for App {
     }
 }
 
+/// Message d'erreur des mises à jour : hors ligne = message simple, sinon le détail technique.
+fn update_error_text(detail: &str) -> String {
+    if detail.starts_with("network") {
+        tr("Impossible de rechercher les mises à jour. Vérifiez votre connexion.").to_string()
+    } else {
+        trf("La mise à jour a échoué : {detail}", &[("detail", detail)])
+    }
+}
+
 impl App {
+    /// Bandeau « Version X disponible » + nouveautés + Installer / Plus tard.
+    fn update_banner(&mut self, ui: &mut Ui) {
+        let up = crate::updater();
+        let status = up.status();
+        if self.install_when_ready {
+            match &status {
+                Status::Idle => up.check(true),
+                Status::Available(_) => {
+                    self.install_when_ready = false;
+                    self.install_attempted = true;
+                    let _ = up.install();
+                }
+                Status::UpToDate | Status::Failed(_) => self.install_when_ready = false,
+                _ => {}
+            }
+        }
+        if let Some(v) = self.failed_update.clone() {
+            card(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(trf("La mise à jour vers la version {v} n'a pas abouti. Vous utilisez toujours la version précédente.", &[("v", &v.to_string())])).color(Color32::from_rgb(255, 196, 90)));
+                    if ui.button("OK").clicked() {
+                        self.failed_update = None;
+                    }
+                });
+            });
+            ui.add_space(10.0);
+        }
+        let progress = match &status {
+            Status::Downloading { done, total } => Some(trf(
+                "Téléchargement… {pct} %",
+                &[("pct", &(done * 100 / (*total).max(1)).to_string())],
+            )),
+            Status::Verifying => Some(tr("Vérification de la signature…").to_string()),
+            Status::Installing | Status::Ready => {
+                Some(tr("Installation… l'application va redémarrer.").to_string())
+            }
+            _ => None,
+        };
+        if matches!(status, Status::Ready) {
+            // l'installateur est lancé : il attend que rJb se ferme
+            crate::post(Action::Quit);
+        }
+        let failed = match &status {
+            Status::Failed(d) if self.install_attempted => Some(update_error_text(d)),
+            _ => None,
+        };
+        let offer = up.visible_offer();
+        if progress.is_none() && failed.is_none() && offer.is_none() {
+            return;
+        }
+        card(ui, |ui| {
+            ui.set_width(ui.available_width());
+            if let Some(t) = progress {
+                ui.label(t);
+                return;
+            }
+            if let Some(t) = failed {
+                ui.label(RichText::new(t).color(Color32::from_rgb(255, 120, 120)));
+            }
+            let Some(offer) = offer else { return };
+            let auto = crate::update::can_install_automatically();
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(trf(
+                        "Version {v} disponible",
+                        &[("v", &offer.version.to_string())],
+                    ))
+                    .font(bold(16.0)),
+                );
+                if auto {
+                    if ui.button(tr("Installer")).clicked() {
+                        if crate::is_elevated() {
+                            self.install_attempted = true;
+                            let _ = up.install();
+                        } else {
+                            crate::relaunch_elevated_for_update();
+                        }
+                    }
+                } else if ui.button(tr("Voir la version sur GitHub")).clicked() {
+                    crate::sys::open_as_user(&offer.page);
+                }
+                if ui.button(tr("Plus tard")).clicked() {
+                    up.dismiss();
+                }
+            });
+            if !auto {
+                label_dim(ui, "Cette installation ne peut pas être mise à jour automatiquement. Téléchargez la nouvelle version.");
+            }
+            if !offer.notes.is_empty() {
+                egui::CollapsingHeader::new(tr("Nouveautés"))
+                    .id_salt("maj_notes")
+                    .show(ui, |ui| {
+                        egui::ScrollArea::vertical()
+                            .max_height(140.0)
+                            .show(ui, |ui| {
+                                // texte brut : jamais interprété
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new(&offer.notes).color(DIM).size(12.5),
+                                    )
+                                    .wrap(),
+                                );
+                            });
+                    });
+            }
+        });
+        ui.add_space(10.0);
+    }
+
     fn background(&self, ui: &mut Ui) {
         let r = ui.ctx().content_rect();
         let p = ui.ctx().layer_painter(egui::LayerId::background());
@@ -1140,6 +1269,31 @@ impl App {
                 });
             }
             label_dim(ui, "Utilise le pilote signé PawnIO (le même qu'OpenRGB) pour accéder au bus SMBus.");
+            section(ui, "Mises à jour");
+            save |= toggle(
+                ui,
+                &mut cfg.auto_update,
+                "Rechercher les mises à jour automatiquement",
+            );
+            ui.horizontal(|ui| {
+                let up = crate::updater();
+                if ui
+                    .add_enabled(!up.busy(), egui::Button::new(tr("Rechercher maintenant")))
+                    .clicked()
+                {
+                    up.check(true);
+                }
+                let text = match up.status() {
+                    Status::Checking => Some(tr("Recherche en cours…").to_string()),
+                    Status::UpToDate => Some(tr("Vous avez la dernière version.").to_string()),
+                    Status::Failed(d) => Some(update_error_text(&d)),
+                    _ => None,
+                };
+                if let Some(t) = text {
+                    ui.label(RichText::new(t).color(DIM).size(12.5));
+                }
+            });
+            label_dim(ui, "Pour chercher les mises à jour, l'application contacte uniquement GitHub (github.com). Aucune donnée personnelle n'est envoyée.");
         });
         ui.add_space(10.0);
         card(ui, |ui| {

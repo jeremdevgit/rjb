@@ -22,6 +22,7 @@ mod sys;
 mod textes;
 mod tray;
 mod ui;
+mod update;
 
 use engine::{Cmd, Shared};
 use std::sync::{Arc, Mutex};
@@ -53,6 +54,38 @@ static ACTIONS: Mutex<Vec<Action>> = Mutex::new(Vec::new());
 static HIDDEN_HWND: Mutex<usize> = Mutex::new(0);
 static UI_CTX: Mutex<Option<eframe::egui::Context>> = Mutex::new(None);
 static SHARED: Mutex<Option<Arc<Shared>>> = Mutex::new(None);
+static UPDATER: std::sync::OnceLock<update::Updater> = std::sync::OnceLock::new();
+
+/// Mises à jour : un seul état partagé entre la recherche en arrière-plan et la fenêtre.
+pub fn updater() -> &'static update::Updater {
+    UPDATER.get_or_init(|| update::Updater::new(wake_ui))
+}
+
+/// Recherche automatique 10 s après le lancement, puis toutes les 24 h, même
+/// fenêtre fermée (rJb reste dans la zone de notification). Silencieuse hors ligne.
+fn start_update_checker(shared: Arc<Shared>) {
+    std::thread::spawn(move || {
+        let mut schedule = update::Schedule::new(std::time::Instant::now());
+        let mut wait = 10;
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(wait));
+            wait = 60;
+            let enabled = shared.config.lock().map(|c| c.auto_update).unwrap_or(false);
+            if schedule.due(std::time::Instant::now(), enabled) && !updater().busy() {
+                updater().check(false);
+            }
+        }
+    });
+}
+
+/// « Installer » sans droits administrateur : relance rJb en administrateur
+/// (invite UAC, comme une installation) qui télécharge et installe aussitôt.
+pub fn relaunch_elevated_for_update() {
+    let exe = std::env::current_exe().unwrap_or_default();
+    if sys::run_elevated(&exe, "--elevated-restart --install-update", false).is_some() {
+        post(Action::Quit);
+    }
+}
 
 /// Ajoute une action et réveille la boucle principale.
 pub fn post(a: Action) {
@@ -190,6 +223,11 @@ fn main() {
     let cfg = config::Config::load();
     let (shared, engine_thread) = engine::spawn(cfg);
     *SHARED.lock().unwrap() = Some(shared.clone());
+    update::cleanup_store();
+    if has("--install-update") {
+        update::request_install_on_start();
+    }
+    start_update_checker(shared.clone());
 
     let hwnd = create_hidden_window();
     *HIDDEN_HWND.lock().unwrap() = hwnd as usize;

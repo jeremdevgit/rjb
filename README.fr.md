@@ -56,7 +56,7 @@ Pas de certificat payant : si SmartScreen s'affiche, choisissez **Informations c
 
 ## Sécurité et confidentialité
 
-- **Aucune connexion réseau** (hors installation facultative de PawnIO via winget et liens que vous ouvrez), aucune télémétrie.
+- **Une seule connexion réseau : GitHub** (github.com), pour chercher les mises à jour — désactivable dans les Réglages, chaque mise à jour est vérifiée par signature avant d'être lancée. Hors cela : installation facultative de PawnIO via winget et liens que vous ouvrez. Aucune télémétrie.
 - L'accès SMBus partage le verrou système habituel avec les autres logiciels ; les écritures sont limitées aux adresses des contrôleurs reconnus.
 - Les liens externes s'ouvrent avec vos droits, jamais en administrateur.
 

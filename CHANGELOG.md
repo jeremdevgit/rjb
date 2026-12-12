@@ -1,5 +1,19 @@
 # Historique des versions
 
+## Non publié
+
+**Français**
+
+- Mise à jour automatique signée : recherche 10 s après le lancement puis toutes les 24 h (même fenêtre fermée), bandeau « Version X disponible » avec les nouveautés, « Installer » / « Plus tard », réglage « Rechercher les mises à jour automatiquement » et bouton « Rechercher maintenant ». L'installateur est téléchargé **dans le dossier protégé** de l'installation (`update`, DACL administrateurs), sa signature minisign (clé publique intégrée, liée au nom du fichier et à la version) est vérifiée sur ce fichier, puis ce même fichier est lancé en silencieux (`--quiet --relance`) ; rJb se ferme, est remplacé en gardant réglages et profils, et se relance. Sans droits administrateur, « Installer » relance rJb en administrateur (invite UAC). Une copie portable ou un dossier non protégé n'est jamais mis à jour automatiquement : lien vers la version. Seule connexion ajoutée : GitHub.
+- La publication d'une version signe l'installateur en CI (`rJb-Setup.exe.sig`).
+- Dernière installation manuelle : cette version est la première à contenir la mise à jour automatique.
+
+### English
+
+- Signed automatic updates: check 10 s after launch then every 24 h (even with the window closed), a "Version X available" banner with release notes, "Install" / "Later", a "Check for updates automatically" setting and a "Check now" button. The installer is downloaded **into the protected install folder** (`update`, administrators-only DACL), its minisign signature (embedded public key, bound to the file name and version) is verified on that file, then that same file is run silently (`--quiet --relance`); rJb closes, is replaced keeping settings and profiles, and restarts. Without administrator rights, "Install" restarts rJb elevated (UAC prompt). A portable copy or unprotected folder is never updated automatically: a link to the release is shown. The only added connection is GitHub.
+- Publishing a release now signs the installer in CI (`rJb-Setup.exe.sig`).
+- Last manual install: this is the first version containing automatic updates.
+
 ## 1.2.4 — 2026-12-11 — Sécurité / Security
 
 - `serde_json` 1.0.157 : corrige RUSTSEC-2026-0649, RUSTSEC-2026-0650 et RUSTSEC-2026-0659 (lecture de JSON non fiable). `serde` 1.0.230 (la 1.0.229 a été retirée). Aucune nouvelle fonctionnalité.
