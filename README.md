@@ -56,7 +56,7 @@ Not signed with a paid certificate: if SmartScreen appears, choose **More info â
 
 ## Safety and privacy
 
-- **No network connection** (apart from the optional PawnIO install through winget and links you open), no telemetry.
+- **One network connection only: GitHub** (github.com), to look for updates â€” can be turned off in Settings, and every update is signature-checked before it is run. Otherwise: the optional PawnIO install through winget and links you open. No telemetry.
 - SMBus access shares the usual system lock with other software; writes are limited to recognized controller addresses.
 - External links open with your rights, never as administrator.
 

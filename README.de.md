@@ -56,7 +56,7 @@ Kein kostenpflichtiges Zertifikat: Wenn SmartScreen erscheint, wähle **Weitere 
 
 ## Sicherheit und Datenschutz
 
-- **Keine Netzwerkverbindung** (außer der optionalen PawnIO-Installation per winget und Links, die du öffnest), keine Telemetrie.
+- **Nur eine Netzwerkverbindung: GitHub** (github.com) zur Update-Suche (in den Einstellungen abschaltbar); jedes Update wird vor dem Start per Signatur geprüft. Sonst nur die optionale PawnIO-Installation per winget und Links, die du öffnest. Keine Telemetrie.
 - SMBus-Zugriffe teilen sich die übliche Systemsperre mit anderer Software; Schreibzugriffe sind auf erkannte Controller-Adressen beschränkt.
 - Externe Links werden mit deinen Rechten geöffnet, nie als Administrator.
 

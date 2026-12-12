@@ -56,7 +56,7 @@ Sem certificado pago: se o SmartScreen aparecer, escolha **Mais informações �
 
 ## Segurança e privacidade
 
-- **Sem ligação de rede** (exceto a instalação opcional do PawnIO via winget e as ligações que abrir), sem telemetria.
+- **Uma única ligação de rede: GitHub** (github.com), para procurar atualizações (pode ser desativada nas Configurações); cada atualização é verificada por assinatura antes de ser executada. Fora isso: a instalação opcional do PawnIO via winget e as ligações que abrir. Sem telemetria.
 - O acesso SMBus partilha o bloqueio habitual do sistema com outros programas; as escritas limitam-se a endereços de controladores reconhecidos.
 - As ligações externas abrem com os seus direitos, nunca como administrador.
 
