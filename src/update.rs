@@ -236,19 +236,21 @@ pub fn asset_url_ok(url: &str) -> bool {
         && !url.contains("..")
 }
 
-/// Redirections autorisées : GitHub et son stockage de fichiers, en HTTPS, sans port ni identifiants.
+/// Hôtes autorisés (liste fermée) : l'API, le dépôt et le stockage des fichiers de GitHub.
+const ALLOWED_HOSTS: [&str; 4] = [
+    "api.github.com",
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+];
+
+/// Redirections autorisées : HTTPS, hôte de la liste fermée, sans port ni identifiants.
 pub fn host_allowed(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else {
         return false;
     };
     let host = rest.split(['/', '?', '#']).next().unwrap_or("");
-    if host.is_empty() || host.contains(['@', ':']) {
-        return false;
-    }
-    let host = host.to_ascii_lowercase();
-    host == "github.com"
-        || host == "api.github.com"
-        || host.ends_with(".githubusercontent.com") && host.len() > ".githubusercontent.com".len()
+    ALLOWED_HOSTS.contains(&host.to_ascii_lowercase().as_str())
 }
 
 fn find_asset<'a>(release: &'a Release, name: &str) -> Option<&'a Asset> {
@@ -1010,6 +1012,9 @@ mod tests {
             "https://user@github.com/a",
             "https://github.com:8443/a",
             "https://.githubusercontent.com/a",
+            "https://evil.githubusercontent.com/a",
+            "https://raw.githubusercontent.com/a",
+            "https://uploads.github.com/a",
             "ftp://github.com/a",
             "",
         ] {

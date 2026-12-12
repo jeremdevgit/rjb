@@ -62,6 +62,17 @@ jobs:
         with:
           name: rJb-Setup
           path: dist
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Vérifier que le tag correspond à the version de Cargo.toml
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $version = $env:RELEASE_TAG -replace '^v', ''
+          $cargo = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches.Groups[1].Value
+          if ($cargo -ne $version) { throw "The tag $env:RELEASE_TAG ($version) does not match the version de Cargo.toml ($cargo). Bump Cargo.toml before publishing." }
       - name: Signature de l'installateur (mise à jour automatique)
         shell: pwsh
         env:
