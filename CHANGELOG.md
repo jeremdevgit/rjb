@@ -1,6 +1,6 @@
 # Historique des versions
 
-## Non publié
+## 1.3.0 — 2026-12-12 — Mise à jour automatique
 
 **Français**
 
